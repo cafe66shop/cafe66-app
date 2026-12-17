@@ -141,6 +141,7 @@
   </div>
   <script>
     const STORAGE_KEY = "cafe66_app_state_v3";
+    const BROWSER_SESSION_KEY = "cafe66_browser_session_user_v1";
     const TERMS_CONSENT_KEY = "cafe66_terms_consents_v1";
     const TERMS_VERSION = "v1.0-2026-12";
     const REF_CAPTURE_KEY = "cafe66_incoming_ref";
@@ -163,6 +164,8 @@
       { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3 • Upload clear receipt screenshot." },
       { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4 • Manual verification required." }
     ];
+    function readBrowserSessionId() { try { return localStorage.getItem(BROWSER_SESSION_KEY) || null; } catch (_) { return null; } }
+    function writeBrowserSessionId(userId) { try { if (userId) localStorage.setItem(BROWSER_SESSION_KEY, userId); else localStorage.removeItem(BROWSER_SESSION_KEY); } catch (_) {} }
     function normalizeFourQrs(list) {
       const arr = Array.isArray(list) ? list.slice(0, 4) : [];
       return DEFAULT_FOUR_QRS.map((def, idx) => { const item = arr[idx] || {}; return { id: def.id, label: item.label || def.label, upiId: typeof item.upiId === "string" && item.upiId.trim() ? item.upiId.trim() : def.upiId, holder: item.holder || def.holder, active: typeof item.active === "boolean" ? item.active : def.active, qrPhotoUrl: typeof item.qrPhotoUrl === "string" ? item.qrPhotoUrl : "", note: item.note || def.note }; });
@@ -245,42 +248,42 @@
     }
     function defaultState() { return { settings: normalizeSettings({}), users: [], sessionUserId: null, products: DEFAULT_PRODUCTS, qrGateways: normalizeFourQrs(DEFAULT_FOUR_QRS), deposits: [], withdrawals: [], orders: [], auditLogs: [], stateSig: "" }; }
     function loadState() {
+      const browserSid = readBrowserSessionId();
       let raw = null; try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if (!raw) { const init = defaultState(); init.stateSig = computeSig(init); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(init)); } catch (_) {} return init; }
-      let parsed = null; try { parsed = JSON.parse(raw); } catch (_) { const init = defaultState(); init.stateSig = computeSig(init); return init; }
+      if (!raw) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(init)); } catch (_) {} return init; }
+      let parsed = null; try { parsed = JSON.parse(raw); } catch (_) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); return init; }
       parsed.settings = normalizeSettings(parsed.settings); parsed.qrGateways = normalizeFourQrs(parsed.qrGateways);
       if (!Array.isArray(parsed.products) || !parsed.products.length) parsed.products = DEFAULT_PRODUCTS;
+      parsed.sessionUserId = (browserSid && (parsed.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
       if (ensureUserPublicIds(parsed.users || [])) { parsed.stateSig = computeSig(parsed); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch (_) {} }
       syncOrderCycles(parsed); return parsed;
     }
     function getTermsStore() { try { const raw = localStorage.getItem(TERMS_CONSENT_KEY); const parsed = raw ? JSON.parse(raw) : null; if (parsed && typeof parsed === "object") return parsed; } catch (_) {} return { version: TERMS_VERSION, byPhone: {}, history: [] }; }
-    async function syncBackendPush() { try { await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appState: state, termsConsents: getTermsStore() }) }); } catch (_) {} }
-    function isUserTypingAuth() {
-      const el = document.activeElement;
-      return Boolean(el && el.closest && el.closest("#authRoot"));
+    async function syncBackendPush() {
+      try {
+        const sharedPayload = Object.assign({}, state, { sessionUserId: null });
+        await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appState: sharedPayload, termsConsents: getTermsStore() }) });
+      } catch (_) {}
     }
+    function isUserTypingAuth() { const el = document.activeElement; return Boolean(el && el.closest && el.closest("#authRoot")); }
     function captureAuthDraft() {
-      const pEl = document.getElementById("authPhone");
-      const passEl = document.getElementById("authPass");
-      const refEl = document.getElementById("authRef");
+      const pEl = document.getElementById("authPhone"); const passEl = document.getElementById("authPass"); const refEl = document.getElementById("authRef");
       if (pEl) draftPhone = String(pEl.value || "").replace(/\D/g, "").slice(0, 10);
       if (passEl) draftPass = String(passEl.value || "");
       if (refEl) draftRef = String(refEl.value || "");
     }
     function onAuthPhoneInput(el) {
-      if (!el) return;
-      const cleaned = String(el.value || "").replace(/\D/g, "").slice(0, 10);
-      if (el.value !== cleaned) el.value = cleaned;
-      draftPhone = cleaned;
+      if (!el) return; const cleaned = String(el.value || "").replace(/\D/g, "").slice(0, 10);
+      if (el.value !== cleaned) el.value = cleaned; draftPhone = cleaned;
     }
     async function syncBackendPull() {
       try {
         const res = await fetch("/api/state", { cache: "no-store" }); if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.appState && Array.isArray(data.appState.users)) {
-          const localSession = state && state.sessionUserId ? state.sessionUserId : null;
+          const browserSid = readBrowserSessionId();
           const merged = Object.assign(defaultState(), data.appState);
-          if (localSession && (merged.users || []).some(u => u.id === localSession)) merged.sessionUserId = localSession;
+          merged.sessionUserId = (browserSid && (merged.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
           merged.settings = normalizeSettings(merged.settings); merged.qrGateways = normalizeFourQrs(merged.qrGateways);
           ensureUserPublicIds(merged.users || []); syncOrderCycles(merged); merged.stateSig = computeSig(merged); state = merged;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
@@ -289,7 +292,17 @@
         }
       } catch (_) {}
     }
-    function saveState() { ensureUserPublicIds(state.users || []); syncOrderCycles(state); state.stateSig = computeSig(state); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} render(); syncBackendPush(); }
+    function saveState() {
+      ensureUserPublicIds(state.users || []); syncOrderCycles(state);
+      const validSid = (state.sessionUserId && (state.users || []).some(u => u.id === state.sessionUserId && !u.frozen)) ? state.sessionUserId : null;
+      state.sessionUserId = validSid; writeBrowserSessionId(validSid);
+      state.stateSig = computeSig(state); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      render(); syncBackendPush();
+    }
+    function logoutUser() {
+      state.sessionUserId = null; writeBrowserSessionId(null); draftPhone = ""; draftPass = ""; draftRef = "";
+      saveState(); showToast("Logged out.");
+    }
     function saveTermsConsentByPhone(user, authMethod) {
       if (!user || !user.phone) return; const cleanPhone = String(user.phone).replace(/\D/g, ""); if (!cleanPhone) return;
       const store = getTermsStore(); store.byPhone = store.byPhone || {}; store.history = Array.isArray(store.history) ? store.history : [];
@@ -307,7 +320,7 @@
     function setNav(nav) { activeNav = nav; render(); }
     function openModal(html) { document.getElementById("modalBox").innerHTML = html; document.getElementById("modalBg").classList.add("open"); }
     function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
-    function getCurrentUser() { return (state.users || []).find(u => u.id === state.sessionUserId) || null; }
+    function getCurrentUser() { const sid = readBrowserSessionId() || state.sessionUserId; return (state.users || []).find(u => u.id === sid && !u.frozen) || null; }
     function getQty(productId) { return Math.max(1, Number(planQuantities[productId] || 1)); }
     function stepQty(productId, delta) { planQuantities[productId] = Math.max(1, getQty(productId) + delta); render(); }
     function onQtyInput(productId, rawVal) { const n = parseInt(String(rawVal || "1").replace(/\D/g, ""), 10); planQuantities[productId] = Number.isFinite(n) && n >= 1 ? n : 1; render(); }
@@ -316,8 +329,8 @@
     function openIncomeDetailsModal() { const u = getCurrentUser(); const accruedSum = (state.orders || []).filter(o => o.userId === u.id).reduce((sum, o) => sum + Number(o.accruedProfit || 0), 0); openModal(`<div class="row"><strong>Income Details</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="grid2" style="margin-top:10px;"><div class="stat"><div class="stat-label">Accrued Order Income</div><div class="stat-val">₹${formatInr(accruedSum)}</div></div><div class="stat"><div class="stat-label">Invite Bonus Income</div><div class="stat-val">₹${formatInr(u.inviteBonusEarned)}</div></div></div>`); }
     function openWithdrawalDetailsModal() { const u = getCurrentUser(); const upis = u.upiAccounts || []; const banks = u.bankAccounts || []; openModal(`<div class="row"><strong>Withdrawal Details (UPI &amp; Bank)</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="grid2" style="margin-top:10px;"><button class="btn" onclick="closeModal();openWithdrawModal()">Request Withdraw</button><button class="btn secondary" onclick="closeModal();setNav('records')">Deposit/Withdraw Record</button></div><label style="margin-top:10px;">Add UPI ID</label><div class="row"><input id="newUpiId" placeholder="yourname@okaxis" style="flex:1;" /><button class="btn secondary" onclick="addSavedUpi()">Save UPI</button></div><div style="margin-top:6px;">${upis.map(x => `<div class="saved-item-box"><b>UPI:</b> ${escapeHtml(x)}</div>`).join("")}</div><label>Add Bank Account (Holder + Bank + Acc No. + IFSC)</label><input id="bkHolder" placeholder="Account Holder Name" style="margin-bottom:5px;" /><input id="bkName" placeholder="Bank Name" style="margin-bottom:5px;" /><input id="bkAcc" placeholder="Account Number (8-20 digits)" style="margin-bottom:5px;" /><input id="bkIfsc" maxlength="11" placeholder="IFSC Code (e.g. SBIN0001234)" style="margin-bottom:7px;text-transform:uppercase;" /><button class="btn secondary full" onclick="addSavedBank()">Save Bank Account</button><div style="margin-top:6px;">${banks.map(b => `<div class="saved-item-box"><div><b>${escapeHtml(b.bankName)}</b> • ${escapeHtml(b.holder)}</div><div class="muted">Acc: <b>${escapeHtml(b.accNo)}</b> • IFSC: <b>${escapeHtml(b.ifsc)}</b></div></div>`).join("")}</div>`); }
     function openAboutUsModal() { const s = normalizeSettings(state.settings); openModal(`<div class="row"><strong>About CAFE66</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><p class="muted" style="margin-top:8px;">CAFE66 Specialty Coffee Harvest &amp; Reserve platform.</p><div class="grid2" style="margin-top:10px;">${s.telegramEnabled && s.telegramUrl ? `<a class="btn secondary" href="${escapeHtml(s.telegramUrl)}" target="_blank" rel="noopener">Telegram Channel</a>` : ""}${s.whatsappEnabled && s.whatsappUrl ? `<a class="btn secondary" href="${escapeHtml(s.whatsappUrl)}" target="_blank" rel="noopener">WhatsApp Group</a>` : ""}</div>`); }
-    function submitPhoneLogin() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; if (!/^\d{10}$/.test(phone) || !pass) return showToast("Enter valid 10-digit phone and password."); const u = (state.users || []).find(x => x.phone === phone && x.password === pass); if (!u) return showToast("Invalid phone or password."); if (u.frozen) return showToast("Account is frozen by admin."); draftPhone = ""; draftPass = ""; draftRef = ""; state.sessionUserId = u.id; saveTermsConsentByPhone(u, "phone_login"); saveState(); showToast("Welcome back!"); }
-    function submitPhoneRegister() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; const refInput = document.getElementById("authRef"); const refCode = ((refInput && refInput.value) || "").trim().toUpperCase(); if (!/^\d{10}$/.test(phone) || pass.length < 3) return showToast("Enter 10-digit phone & password (3+ chars)."); if ((state.users || []).some(x => x.phone === phone)) return showToast("Phone already registered."); const publicId = generateNextPublicId(state.users || []); const u = { id: "u-" + Date.now(), publicId, name: "User " + phone.slice(-4), phone, email: phone + "@cafe66.local", password: pass, walletBalance: 20, inviteBonusEarned: 0, frozen: false, bankAccounts: [], upiAccounts: [], referredBy: refCode, joinedAt: new Date().toISOString() }; draftPhone = ""; draftPass = ""; draftRef = ""; state.users.push(u); state.sessionUserId = u.id; saveTermsConsentByPhone(u, "phone_register"); try { localStorage.removeItem(REF_CAPTURE_KEY); } catch (_) {} saveState(); showToast("Registered (" + publicId + ")! ₹20 bonus credited."); }
+    function submitPhoneLogin() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; if (!/^\d{10}$/.test(phone) || !pass) return showToast("Enter valid 10-digit phone and password."); const u = (state.users || []).find(x => x.phone === phone && x.password === pass); if (!u) return showToast("Invalid phone or password."); if (u.frozen) return showToast("Account is frozen by admin."); draftPhone = ""; draftPass = ""; draftRef = ""; state.sessionUserId = u.id; writeBrowserSessionId(u.id); saveTermsConsentByPhone(u, "phone_login"); saveState(); showToast("Welcome back!"); }
+    function submitPhoneRegister() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; const refInput = document.getElementById("authRef"); const refCode = ((refInput && refInput.value) || "").trim().toUpperCase(); if (!/^\d{10}$/.test(phone) || pass.length < 3) return showToast("Enter 10-digit phone & password (3+ chars)."); if ((state.users || []).some(x => x.phone === phone)) return showToast("Phone already registered."); const publicId = generateNextPublicId(state.users || []); const u = { id: "u-" + Date.now(), publicId, name: "User " + phone.slice(-4), phone, email: phone + "@cafe66.local", password: pass, walletBalance: 20, inviteBonusEarned: 0, frozen: false, bankAccounts: [], upiAccounts: [], referredBy: refCode, joinedAt: new Date().toISOString() }; draftPhone = ""; draftPass = ""; draftRef = ""; state.users.push(u); state.sessionUserId = u.id; writeBrowserSessionId(u.id); saveTermsConsentByPhone(u, "phone_register"); try { localStorage.removeItem(REF_CAPTURE_KEY); } catch (_) {} saveState(); showToast("Registered (" + publicId + ")! ₹20 bonus credited."); }
     function buyPlan(productId) { const u = getCurrentUser(); const p = (state.products || []).find(x => x.id === productId); if (!u || !p) return; const lockInfo = getCategoryLockStatus(p.category, u.id); if (lockInfo.locked) return showToast(lockInfo.reason); if (p.category === "Daily Specials" && !isSpecialVisibleToUser(p, u)) return showToast("This Daily Special is unavailable."); const qty = getQty(productId); const totalPrice = +(Number(p.price) * qty).toFixed(2); if (Number(u.walletBalance) < totalPrice) return showToast("Insufficient wallet balance. Please recharge."); u.walletBalance = +(Number(u.walletBalance) - totalPrice).toFixed(2); const now = Date.now(); const isHourly = p.category === "Daily Specials"; const totalH = Math.max(1, Number(p.hoursTotal || 12)); const unitProfit = +(Number(p.dailyProfit) * qty).toFixed(2); const totalD = Math.max(1, Number(p.days || 1)); state.orders.unshift({ id: "ord-" + now, userId: u.id, productId: p.id, productName: qty > 1 ? `${p.name} (x${qty})` : p.name, category: p.category, qty, unitPrice: Number(p.price), amount: totalPrice, maturityProfit: getProductTotalProfit(p, qty), cycleStartMs: now, lastCycleMs: now, accruedProfit: 0, claimed: false, unitType: isHourly ? "hours" : "days", hoursTotal: totalH, hoursElapsed: 0, hourlyProfit: +(unitProfit / totalH).toFixed(2), dailyProfit: unitProfit, daysTotal: totalD, daysElapsed: 0, createdAt: new Date(now).toISOString() }); planQuantities[productId] = 1; activeNav = "orders"; saveState(); showToast("Plan purchased!"); }
     function claimMaturity(orderId) { const u = getCurrentUser(); const o = (state.orders || []).find(x => x.id === orderId && x.userId === u.id); if (!o || o.claimed) return; const done = o.unitType === "hours" ? Number(o.hoursElapsed || 0) >= Number(o.hoursTotal || 1) : Number(o.daysElapsed || 0) >= Number(o.daysTotal || 1); if (!done) return showToast("Cycle not completed yet."); const payout = +(Number(o.amount) + Number(o.accruedProfit)).toFixed(2); u.walletBalance = +(Number(u.walletBalance) + payout).toFixed(2); o.claimed = true; saveState(); showToast("Claimed ₹" + formatInr(payout) + " to wallet!"); }
     function handleReceiptFile(input) { const f = input.files && input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { receiptDataUrl = r.result; showToast("Screenshot attached."); }; r.readAsDataURL(f); }
@@ -340,7 +353,7 @@
       }
       document.body.classList.remove("auth-screen-mode"); document.getElementById("authRoot").innerHTML = ""; document.getElementById("appRoot").style.display = "block"; document.getElementById("bottomNav").style.display = "grid";
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.nav === (activeNav === "records" ? "mine" : activeNav)));
-      document.getElementById("topActions").innerHTML = `<span class="pill">${escapeHtml(u.publicId || "UID")}</span><span class="pill">₹${formatInr(u.walletBalance)}</span><button class="pill" onclick="state.sessionUserId=null;saveState()">Logout</button>`;
+      document.getElementById("topActions").innerHTML = `<span class="pill">${escapeHtml(u.publicId || "UID")}</span><span class="pill">₹${formatInr(u.walletBalance)}</span><button class="pill" onclick="logoutUser()">Logout</button>`;
       const view = document.getElementById("mainView"); const nowMs = Date.now();
       if (activeNav === "home") {
         const slotLimit = Number((s.categoryProductLimits && s.categoryProductLimits[activeCategory]) || 0);
@@ -361,7 +374,7 @@
         view.innerHTML = `<div class="card"><div class="row"><strong>Deposit &amp; Withdraw Record</strong><button class="btn secondary" onclick="setNav('mine')">← Back</button></div></div><div class="tabs3"><button type="button" class="tab-btn ${recordFilterTab === "all" ? "active" : ""}" onclick="recordFilterTab='all';render()">All</button><button type="button" class="tab-btn ${recordFilterTab === "deposits" ? "active" : ""}" onclick="recordFilterTab='deposits';render()">Deposits</button><button type="button" class="tab-btn ${recordFilterTab === "withdrawals" ? "active" : ""}" onclick="recordFilterTab='withdrawals';render()">Withdraw</button></div><div class="tabs4">${["ALL", "PENDING", "APPROVED", "REJECTED"].map(st => `<button type="button" class="tab-btn ${recordStatusFilter === st ? "active" : ""}" onclick="recordStatusFilter='${st}';render()">${st}</button>`).join("")}</div><div class="card">${list.map(x => `<div class="saved-item-box"><div class="row"><b>${x.t} • ₹${formatInr(x.amt)}</b><span class="badge ${x.st === "APPROVED" ? "b-ok" : (x.st === "REJECTED" ? "b-bad" : "b-warn")}">${x.st}</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join("") || `<div class="muted">No records found.</div>`}</div>`;
       } else {
         const refCode = getUserRefCode(u); const approvedRecharge = (state.deposits || []).filter(d => d.userId === u.id && d.status === "APPROVED").reduce((sum, d) => sum + Number(d.amount || 0), 0); const totalIncome = +((state.orders || []).filter(o => o.userId === u.id).reduce((sum, o) => sum + Number(o.accruedProfit || 0), 0) + Number(u.inviteBonusEarned || 0)).toFixed(2);
-        view.innerHTML = `<div class="mine-hero"><img class="mine-hero-bg" src="${s.heroPhotoUrl || FALLBACK_BANNER}" alt="CAFE66" /><div class="mine-hero-inner"><div class="mine-profile-top"><div class="mine-logo-square"><span>CAFE66</span><span style="font-size:7.5px;opacity:0.85;">ROAST</span></div><div><div class="mine-id-line">ID : ${escapeHtml(maskPhoneDisplay(u.phone))}</div><div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;"><span class="mine-ref-chip" onclick="copyInviteLink('${refCode}')">${escapeHtml(refCode)}</span><span class="badge b-uid" style="background:rgba(255,255,255,0.2);color:#fff;">${escapeHtml(u.publicId || "")}</span></div></div></div><div class="mine-3stats"><div class="mine-3stat-item" onclick="openWithdrawModal()"><div class="mine-3stat-val">₹${formatInr(u.walletBalance)}</div><div class="mine-3stat-lbl">Balance</div></div><div class="mine-3stat-item" onclick="openRechargeModal()"><div class="mine-3stat-val">₹${formatInr(approvedRecharge)}</div><div class="mine-3stat-lbl">Recharge</div></div><div class="mine-3stat-item" onclick="openIncomeDetailsModal()"><div class="mine-3stat-val">₹${formatInr(totalIncome)}</div><div class="mine-3stat-lbl">Total income</div></div></div></div></div><div class="mine-menu-grid2"><div class="mine-tile" onclick="openMessagesModal()"><div class="mine-tile-ico">💬</div><div class="mine-tile-lbl">Messages</div></div><div class="mine-tile" onclick="openPersonalInfoModal()"><div class="mine-tile-ico">🪪</div><div class="mine-tile-lbl">Personal<br/>information</div></div><div class="mine-tile" onclick="setNav('orders')"><div class="mine-tile-ico">🧺</div><div class="mine-tile-lbl">Devices</div></div><div class="mine-tile" onclick="openIncomeDetailsModal()"><div class="mine-tile-ico">💰</div><div class="mine-tile-lbl">Income<br/>details</div></div><div class="mine-tile" onclick="openWithdrawalDetailsModal()"><div class="mine-tile-ico">💳</div><div class="mine-tile-lbl">Withdrawal<br/>details</div></div><div class="mine-tile" onclick="openAboutUsModal()"><div class="mine-tile-ico">🏢</div><div class="mine-tile-lbl">About us</div></div><div class="mine-tile" onclick="setNav('records')"><div class="mine-tile-ico">📄</div><div class="mine-tile-lbl">Records</div></div><div class="mine-tile" onclick="state.sessionUserId=null;saveState()"><div class="mine-tile-ico">➔</div><div class="mine-tile-lbl">Logout</div></div></div>`;
+        view.innerHTML = `<div class="mine-hero"><img class="mine-hero-bg" src="${s.heroPhotoUrl || FALLBACK_BANNER}" alt="CAFE66" /><div class="mine-hero-inner"><div class="mine-profile-top"><div class="mine-logo-square"><span>CAFE66</span><span style="font-size:7.5px;opacity:0.85;">ROAST</span></div><div><div class="mine-id-line">ID : ${escapeHtml(maskPhoneDisplay(u.phone))}</div><div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;"><span class="mine-ref-chip" onclick="copyInviteLink('${refCode}')">${escapeHtml(refCode)}</span><span class="badge b-uid" style="background:rgba(255,255,255,0.2);color:#fff;">${escapeHtml(u.publicId || "")}</span></div></div></div><div class="mine-3stats"><div class="mine-3stat-item" onclick="openWithdrawModal()"><div class="mine-3stat-val">₹${formatInr(u.walletBalance)}</div><div class="mine-3stat-lbl">Balance</div></div><div class="mine-3stat-item" onclick="openRechargeModal()"><div class="mine-3stat-val">₹${formatInr(approvedRecharge)}</div><div class="mine-3stat-lbl">Recharge</div></div><div class="mine-3stat-item" onclick="openIncomeDetailsModal()"><div class="mine-3stat-val">₹${formatInr(totalIncome)}</div><div class="mine-3stat-lbl">Total income</div></div></div></div></div><div class="mine-menu-grid2"><div class="mine-tile" onclick="openMessagesModal()"><div class="mine-tile-ico">💬</div><div class="mine-tile-lbl">Messages</div></div><div class="mine-tile" onclick="openPersonalInfoModal()"><div class="mine-tile-ico">🪪</div><div class="mine-tile-lbl">Personal<br/>information</div></div><div class="mine-tile" onclick="setNav('orders')"><div class="mine-tile-ico">🧺</div><div class="mine-tile-lbl">Devices</div></div><div class="mine-tile" onclick="openIncomeDetailsModal()"><div class="mine-tile-ico">💰</div><div class="mine-tile-lbl">Income<br/>details</div></div><div class="mine-tile" onclick="openWithdrawalDetailsModal()"><div class="mine-tile-ico">💳</div><div class="mine-tile-lbl">Withdrawal<br/>details</div></div><div class="mine-tile" onclick="openAboutUsModal()"><div class="mine-tile-ico">🏢</div><div class="mine-tile-lbl">About us</div></div><div class="mine-tile" onclick="setNav('records')"><div class="mine-tile-ico">📄</div><div class="mine-tile-lbl">Records</div></div><div class="mine-tile" onclick="logoutUser()"><div class="mine-tile-ico">➔</div><div class="mine-tile-lbl">Logout</div></div></div>`;
       }
     }
     (function init() {
