@@ -13,7 +13,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); padding: 14px; }
-    .wrap { max-width: 980px; margin: 0 auto; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
     .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--roast-dark); color: #fff; padding: 12px 16px; border-radius: 16px; margin-bottom: 14px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .tab-btn { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 12px; cursor: pointer; }
@@ -35,6 +35,7 @@
     .b-warn { background: var(--warn-bg); color: var(--warn); }
     .b-bad { background: var(--bad-bg); color: var(--bad); }
     .item-box { border: 1px solid var(--line); background: #fbf7f3; border-radius: 12px; padding: 10px; margin-top: 8px; }
+    .qr-preview { max-width: 130px; max-height: 130px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; }
     .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; z-index: 99; display: none; }
     .lock-screen { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 10px 26px rgba(36, 19, 9, 0.1); }
   </style>
@@ -48,8 +49,14 @@
     const TERMS_CONSENT_KEY = "cafe66_terms_consents_v1";
     const SALT = "CAFE66_INTEGRITY_LOCK_V3";
     const ADMIN_PASSCODE = "Anand@991";
-    const CYCLE_MS = 24 * 60 * 60 * 1000;
     const CYCLE_HOUR_MS = 60 * 60 * 1000;
+
+    const DEFAULT_FOUR_QRS = [
+      { id: "qr1", label: "QR 1 — Primary UPI", upiId: "cafe66.qr1@okaxis", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 1 • Scan & submit 12-digit UTR." },
+      { id: "qr2", label: "QR 2 — Secondary UPI", upiId: "cafe66.qr2@ybl", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 2 • Backup payment QR." },
+      { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3 • Upload clear receipt screenshot." },
+      { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4 • Manual verification required." }
+    ];
 
     let unlocked = sessionStorage.getItem("cafe66_admin_auth") === "1";
     let activeTab = "products";
@@ -59,11 +66,9 @@
       daily: { name: "", price: "", profit: "", days: "", photoUrl: "" },
       vip: { name: "", price: "", profit: "", days: "", photoUrl: "" },
       special: { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" },
-      limits: {
-        "Daily-Product": null,
-        "VIP-Product": null,
-        "Daily Specials": null
-      }
+      limits: { "Daily-Product": null, "VIP-Product": null, "Daily Specials": null },
+      qrs: null,
+      settings: null
     };
 
     function showToast(msg) {
@@ -80,6 +85,22 @@
 
     function formatInr(v) {
       return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function normalizeFourQrs(list) {
+      const arr = Array.isArray(list) ? list.slice(0, 4) : [];
+      return DEFAULT_FOUR_QRS.map((def, idx) => {
+        const item = arr[idx] || {};
+        return {
+          id: def.id,
+          label: typeof item.label === "string" && item.label.trim() ? item.label : def.label,
+          upiId: typeof item.upiId === "string" && item.upiId.trim() ? item.upiId.trim() : def.upiId,
+          holder: typeof item.holder === "string" && item.holder.trim() ? item.holder : def.holder,
+          active: typeof item.active === "boolean" ? item.active : def.active,
+          qrPhotoUrl: typeof item.qrPhotoUrl === "string" ? item.qrPhotoUrl : "",
+          note: typeof item.note === "string" ? item.note : def.note
+        };
+      });
     }
 
     function computeSig(s) {
@@ -111,7 +132,7 @@
         users: [],
         sessionUserId: null,
         products: [],
-        qrGateways: [],
+        qrGateways: normalizeFourQrs(DEFAULT_FOUR_QRS),
         deposits: [],
         withdrawals: [],
         orders: [],
@@ -126,9 +147,11 @@
       if (!raw) return defaultState();
       try {
         const parsed = JSON.parse(raw);
-        return Object.assign(defaultState(), parsed, {
+        const merged = Object.assign(defaultState(), parsed, {
           settings: Object.assign(defaultState().settings, (parsed && parsed.settings) || {})
         });
+        merged.qrGateways = normalizeFourQrs(merged.qrGateways);
+        return merged;
       } catch (_) {
         return defaultState();
       }
@@ -161,35 +184,49 @@
     }
 
     function captureFormDrafts() {
-      const setIfExists = (id, obj, key) => {
+      const setIfExists = (id, fn) => {
         const el = document.getElementById(id);
-        if (el) obj[key] = el.value;
+        if (el) fn(el);
       };
-      setIfExists("dName", formDrafts.daily, "name");
-      setIfExists("dPrice", formDrafts.daily, "price");
-      setIfExists("dProfit", formDrafts.daily, "profit");
-      setIfExists("dDays", formDrafts.daily, "days");
-      setIfExists("dPhoto", formDrafts.daily, "photoUrl");
+      setIfExists("dName", el => { formDrafts.daily.name = el.value; });
+      setIfExists("dPrice", el => { formDrafts.daily.price = el.value; });
+      setIfExists("dProfit", el => { formDrafts.daily.profit = el.value; });
+      setIfExists("dDays", el => { formDrafts.daily.days = el.value; });
+      setIfExists("dPhoto", el => { formDrafts.daily.photoUrl = el.value; });
 
-      setIfExists("vName", formDrafts.vip, "name");
-      setIfExists("vPrice", formDrafts.vip, "price");
-      setIfExists("vProfit", formDrafts.vip, "profit");
-      setIfExists("vDays", formDrafts.vip, "days");
-      setIfExists("vPhoto", formDrafts.vip, "photoUrl");
+      setIfExists("vName", el => { formDrafts.vip.name = el.value; });
+      setIfExists("vPrice", el => { formDrafts.vip.price = el.value; });
+      setIfExists("vProfit", el => { formDrafts.vip.profit = el.value; });
+      setIfExists("vDays", el => { formDrafts.vip.days = el.value; });
+      setIfExists("vPhoto", el => { formDrafts.vip.photoUrl = el.value; });
 
-      setIfExists("sName", formDrafts.special, "name");
-      setIfExists("sPrice", formDrafts.special, "price");
-      setIfExists("sProfit", formDrafts.special, "profit");
-      setIfExists("sHoursTotal", formDrafts.special, "hoursTotal");
-      setIfExists("sDurationHrs", formDrafts.special, "durationHours");
-      setIfExists("sPhoto", formDrafts.special, "photoUrl");
+      setIfExists("sName", el => { formDrafts.special.name = el.value; });
+      setIfExists("sPrice", el => { formDrafts.special.price = el.value; });
+      setIfExists("sProfit", el => { formDrafts.special.profit = el.value; });
+      setIfExists("sHoursTotal", el => { formDrafts.special.hoursTotal = el.value; });
+      setIfExists("sDurationHrs", el => { formDrafts.special.durationHours = el.value; });
+      setIfExists("sPhoto", el => { formDrafts.special.photoUrl = el.value; });
 
-      const dLim = document.getElementById("lim_Daily-Product");
-      const vLim = document.getElementById("lim_VIP-Product");
-      const sLim = document.getElementById("lim_Daily Specials");
-      if (dLim) formDrafts.limits["Daily-Product"] = dLim.value;
-      if (vLim) formDrafts.limits["VIP-Product"] = vLim.value;
-      if (sLim) formDrafts.limits["Daily Specials"] = sLim.value;
+      setIfExists("lim_Daily-Product", el => { formDrafts.limits["Daily-Product"] = el.value; });
+      setIfExists("lim_VIP-Product", el => { formDrafts.limits["VIP-Product"] = el.value; });
+      setIfExists("lim_Daily Specials", el => { formDrafts.limits["Daily Specials"] = el.value; });
+
+      if (Array.isArray(formDrafts.qrs)) {
+        formDrafts.qrs.forEach((q, idx) => {
+          setIfExists(`qrLabel_${idx}`, el => { q.label = el.value; });
+          setIfExists(`qrUpi_${idx}`, el => { q.upiId = el.value; });
+          setIfExists(`qrHolder_${idx}`, el => { q.holder = el.value; });
+          setIfExists(`qrPhoto_${idx}`, el => { q.qrPhotoUrl = el.value; });
+          setIfExists(`qrNote_${idx}`, el => { q.note = el.value; });
+          setIfExists(`qrActive_${idx}`, el => { q.active = Boolean(el.checked); });
+        });
+      }
+
+      if (formDrafts.settings) {
+        setIfExists("setHeroPhoto", el => { formDrafts.settings.heroPhotoUrl = el.value; });
+        setIfExists("setInviteBonus", el => { formDrafts.settings.inviteBonusPercent = el.value; });
+        setIfExists("setMaintMsg", el => { formDrafts.settings.maintenanceMessage = el.value; });
+      }
     }
 
     async function syncBackendPull(forceRender = false) {
@@ -199,9 +236,11 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.appState) {
-          state = Object.assign(defaultState(), data.appState, {
+          const merged = Object.assign(defaultState(), data.appState, {
             settings: Object.assign(defaultState().settings, (data.appState.settings) || {})
           });
+          merged.qrGateways = normalizeFourQrs(merged.qrGateways);
+          state = merged;
           state.stateSig = computeSig(state);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           if (forceRender || !isUserEditingField()) render();
@@ -210,6 +249,7 @@
     }
 
     function saveAdminState(msg) {
+      state.qrGateways = normalizeFourQrs(state.qrGateways);
       state.stateSig = computeSig(state);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       render();
@@ -217,16 +257,13 @@
       if (msg) showToast(msg);
     }
 
-    function handlePhotoFile(input, targetObj) {
+    function handlePhotoFile(input, onLoaded) {
       const f = input.files && input.files[0];
       if (!f) return;
       const reader = new FileReader();
       reader.onload = () => {
-        targetObj.photoUrl = reader.result;
-        const inputId = targetObj === formDrafts.daily ? "dPhoto" : (targetObj === formDrafts.vip ? "vPhoto" : "sPhoto");
-        const el = document.getElementById(inputId);
-        if (el) el.value = targetObj.photoUrl;
-        showToast("Photo attached!");
+        onLoaded(reader.result);
+        showToast("Image attached!");
       };
       reader.readAsDataURL(f);
     }
@@ -240,17 +277,7 @@
       const photoUrl = (formDrafts.daily.photoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Plan Name, Price & Daily Profit.");
       state.products = state.products || [];
-      state.products.unshift({
-        id: "p-d-" + Date.now(),
-        category: "Daily-Product",
-        name,
-        price,
-        dailyProfit,
-        days,
-        badge: "Daily Plan",
-        photoUrl,
-        createdAt: new Date().toISOString()
-      });
+      state.products.unshift({ id: "p-d-" + Date.now(), category: "Daily-Product", name, price, dailyProfit, days, badge: "Daily Plan", photoUrl, createdAt: new Date().toISOString() });
       formDrafts.daily = { name: "", price: "", profit: "", days: "", photoUrl: "" };
       saveAdminState("Daily plan added!");
     }
@@ -264,17 +291,7 @@
       const photoUrl = (formDrafts.vip.photoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid VIP Plan Name, Price & Daily Profit.");
       state.products = state.products || [];
-      state.products.unshift({
-        id: "p-v-" + Date.now(),
-        category: "VIP-Product",
-        name,
-        price,
-        dailyProfit,
-        days,
-        badge: "VIP Plan",
-        photoUrl,
-        createdAt: new Date().toISOString()
-      });
+      state.products.unshift({ id: "p-v-" + Date.now(), category: "VIP-Product", name, price, dailyProfit, days, badge: "VIP Plan", photoUrl, createdAt: new Date().toISOString() });
       formDrafts.vip = { name: "", price: "", profit: "", days: "", photoUrl: "" };
       saveAdminState("VIP plan added!");
     }
@@ -289,21 +306,7 @@
       const photoUrl = (formDrafts.special.photoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Special Name, Price & Cycle Profit.");
       state.products = state.products || [];
-      state.products.unshift({
-        id: "p-s-" + Date.now(),
-        category: "Daily Specials",
-        name,
-        price,
-        dailyProfit,
-        hoursTotal,
-        badge: "Flash Special",
-        photoUrl,
-        allowedPhones: [],
-        durationValue: durationHours,
-        durationUnit: "hours",
-        activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS,
-        createdAt: new Date().toISOString()
-      });
+      state.products.unshift({ id: "p-s-" + Date.now(), category: "Daily Specials", name, price, dailyProfit, hoursTotal, badge: "Flash Special", photoUrl, allowedPhones: [], durationValue: durationHours, durationUnit: "hours", activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS, createdAt: new Date().toISOString() });
       formDrafts.special = { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" };
       saveAdminState("Daily special added!");
     }
@@ -321,6 +324,25 @@
       state.settings.categoryProductLimits[category] = clean;
       formDrafts.limits[category] = null;
       saveAdminState(category + " limit set to " + (clean === 0 ? "Unlimited" : clean));
+    }
+
+    function saveQrGateways() {
+      captureFormDrafts();
+      if (!Array.isArray(formDrafts.qrs)) return;
+      state.qrGateways = normalizeFourQrs(formDrafts.qrs);
+      formDrafts.qrs = null;
+      saveAdminState("All 4 QR gateways saved & synced!");
+    }
+
+    function savePlatformSettings() {
+      captureFormDrafts();
+      if (!formDrafts.settings) return;
+      const bonusNum = Math.min(15, Math.max(10, Number(formDrafts.settings.inviteBonusPercent || 12) || 12));
+      state.settings.heroPhotoUrl = (formDrafts.settings.heroPhotoUrl || "").trim();
+      state.settings.inviteBonusPercent = bonusNum;
+      state.settings.maintenanceMessage = (formDrafts.settings.maintenanceMessage || "").trim() || defaultState().settings.maintenanceMessage;
+      formDrafts.settings = null;
+      saveAdminState("Platform settings saved!");
     }
 
     function toggleSiteLock() {
@@ -380,7 +402,7 @@
         document.getElementById("root").innerHTML = `
           <div class="lock-screen">
             <h3 style="margin-top:0;">CAFE66 Admin Login</h3>
-            <p class="muted">Enter admin passcode to manage users, deposits, withdrawals &amp; products.</p>
+            <p class="muted">Enter admin passcode to manage users, deposits, withdrawals, QRs &amp; products.</p>
             <label>Passcode</label>
             <input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')unlockAdmin()" />
             <div style="margin-top:12px;"><button class="btn" style="width:100%;" onclick="unlockAdmin()">Unlock Admin Panel</button></div>
@@ -392,6 +414,10 @@
       if (!state) state = loadState();
       const s = Object.assign(defaultState().settings, state.settings || {});
       const limits = Object.assign({ "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }, s.categoryProductLimits || {});
+      const qrs = normalizeFourQrs(state.qrGateways);
+      if (!Array.isArray(formDrafts.qrs)) formDrafts.qrs = qrs.map(x => Object.assign({}, x));
+      if (!formDrafts.settings) formDrafts.settings = { heroPhotoUrl: s.heroPhotoUrl || "", inviteBonusPercent: s.inviteBonusPercent || 12, maintenanceMessage: s.maintenanceMessage || "" };
+
       const users = state.users || [];
       const deposits = state.deposits || [];
       const withdrawals = state.withdrawals || [];
@@ -416,6 +442,7 @@
           <div class="item-box">
             <div class="row"><b>₹${formatInr(d.amount)} • UTR: ${escapeHtml(d.utr)}</b><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
             <div class="muted">User: ${escapeHtml(d.userId)} • Sender: ${escapeHtml(d.senderName)} • ${escapeHtml(d.qrLabel || "")}</div>
+            ${d.screenshot ? `<img class="qr-preview" src="${escapeHtml(d.screenshot)}" alt="Receipt" />` : ""}
             ${d.status === "PENDING" ? `<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="approveDeposit('${d.id}')">Approve</button><button class="btn danger" onclick="rejectDeposit('${d.id}')">Reject</button></div>` : ""}
           </div>`).join("") || `<div class="muted">No deposits found.</div>`}</div>`;
       } else if (activeTab === "withdrawals") {
@@ -425,6 +452,47 @@
             <div class="muted">${escapeHtml(w.method)} • ${escapeHtml(w.dest)}</div>
             ${w.status === "PENDING" ? `<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="approveWithdrawal('${w.id}')">Approve</button><button class="btn danger" onclick="rejectWithdrawal('${w.id}')">Reject &amp; Refund</button></div>` : ""}
           </div>`).join("") || `<div class="muted">No withdrawals found.</div>`}</div>`;
+      } else if (activeTab === "qrs") {
+        bodyHtml = `
+          <div class="card">
+            <div class="row"><h3 style="margin:0;">Manage 4 Recharge QR Gateways</h3><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
+            <div class="muted" style="margin-top:4px;">Upload QR image or enter UPI ID for each QR slot shown in user Recharge modal.</div>
+            <div class="grid2" style="margin-top:10px;">
+              ${formDrafts.qrs.map((q, idx) => `
+                <div class="item-box">
+                  <div class="row"><b>${escapeHtml(q.id.toUpperCase())}</b><label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input id="qrActive_${idx}" type="checkbox" ${q.active ? "checked" : ""} onchange="formDrafts.qrs[${idx}].active=this.checked" style="width:auto;" /> Active</label></div>
+                  <label>Label</label>
+                  <input id="qrLabel_${idx}" value="${escapeHtml(q.label)}" oninput="formDrafts.qrs[${idx}].label=this.value" />
+                  <label>UPI ID</label>
+                  <input id="qrUpi_${idx}" value="${escapeHtml(q.upiId)}" oninput="formDrafts.qrs[${idx}].upiId=this.value" />
+                  <label>Holder Name</label>
+                  <input id="qrHolder_${idx}" value="${escapeHtml(q.holder)}" oninput="formDrafts.qrs[${idx}].holder=this.value" />
+                  <label>QR Photo URL / Data</label>
+                  <input id="qrPhoto_${idx}" value="${escapeHtml(q.qrPhotoUrl)}" oninput="formDrafts.qrs[${idx}].qrPhotoUrl=this.value" placeholder="https://... or upload below" />
+                  <label>Upload QR Image</label>
+                  <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.qrs[${idx}].qrPhotoUrl = url; const inp = document.getElementById('qrPhoto_${idx}'); if (inp) inp.value = url; })" />
+                  <label>Note</label>
+                  <input id="qrNote_${idx}" value="${escapeHtml(q.note)}" oninput="formDrafts.qrs[${idx}].note=this.value" />
+                  ${q.qrPhotoUrl ? `<img class="qr-preview" src="${escapeHtml(q.qrPhotoUrl)}" alt="QR Preview" />` : ""}
+                </div>
+              `).join("")}
+            </div>
+            <div style="margin-top:12px;"><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
+          </div>`;
+      } else if (activeTab === "settings") {
+        bodyHtml = `
+          <div class="card">
+            <h3 style="margin-top:0;">Platform Settings</h3>
+            <label>Hero / Banner Photo URL</label>
+            <input id="setHeroPhoto" value="${escapeHtml(formDrafts.settings.heroPhotoUrl)}" oninput="formDrafts.settings.heroPhotoUrl=this.value" placeholder="https://..." />
+            <label>Upload Hero / Banner Photo</label>
+            <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.settings.heroPhotoUrl = url; const inp = document.getElementById('setHeroPhoto'); if (inp) inp.value = url; })" />
+            <label>Invite Bonus % (10–15)</label>
+            <input id="setInviteBonus" type="number" min="10" max="15" value="${escapeHtml(formDrafts.settings.inviteBonusPercent)}" oninput="formDrafts.settings.inviteBonusPercent=this.value" />
+            <label>Maintenance Message</label>
+            <input id="setMaintMsg" value="${escapeHtml(formDrafts.settings.maintenanceMessage)}" oninput="formDrafts.settings.maintenanceMessage=this.value" />
+            <div style="margin-top:12px;"><button type="button" class="btn" onclick="savePlatformSettings()">Save Settings</button></div>
+          </div>`;
       } else {
         const dailyPlans = products.filter(p => p.category === "Daily-Product");
         const vipPlans = products.filter(p => p.category === "VIP-Product");
@@ -448,7 +516,7 @@
               <label>Photo URL</label>
               <input id="dPhoto" value="${escapeHtml(formDrafts.daily.photoUrl)}" oninput="formDrafts.daily.photoUrl=this.value" placeholder="https://..." />
               <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, formDrafts.daily)" />
+              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.daily.photoUrl = url; const inp = document.getElementById('dPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addDailyProduct()">Add Daily Plan</button></div>
             </div>
 
@@ -465,7 +533,7 @@
               <label>Photo URL</label>
               <input id="vPhoto" value="${escapeHtml(formDrafts.vip.photoUrl)}" oninput="formDrafts.vip.photoUrl=this.value" placeholder="https://..." />
               <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, formDrafts.vip)" />
+              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.vip.photoUrl = url; const inp = document.getElementById('vPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addVipProduct()">Add VIP Plan</button></div>
             </div>
 
@@ -484,7 +552,7 @@
               <label>Photo URL</label>
               <input id="sPhoto" value="${escapeHtml(formDrafts.special.photoUrl)}" oninput="formDrafts.special.photoUrl=this.value" placeholder="https://..." />
               <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, formDrafts.special)" />
+              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.special.photoUrl = url; const inp = document.getElementById('sPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addSpecialProduct()">Add Special</button></div>
             </div>
           </div>
@@ -542,7 +610,7 @@
           <div class="topbar">
             <div>
               <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Product Count 1/2/3+, UIDs, Password &amp; Wallet)</div>
+              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (4 QRs, Product Count 1/2/3+, UIDs, Password &amp; Wallet)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
@@ -556,6 +624,8 @@
             <button type="button" class="tab-btn ${activeTab === "deposits" ? "active" : ""}" onclick="captureFormDrafts();activeTab='deposits';render()">Deposits (${deposits.filter(d => d.status === "PENDING").length})</button>
             <button type="button" class="tab-btn ${activeTab === "withdrawals" ? "active" : ""}" onclick="captureFormDrafts();activeTab='withdrawals';render()">Withdrawals (${withdrawals.filter(w => w.status === "PENDING").length})</button>
             <button type="button" class="tab-btn ${activeTab === "products" ? "active" : ""}" onclick="captureFormDrafts();activeTab='products';render()">Products (1/2/3+)</button>
+            <button type="button" class="tab-btn ${activeTab === "qrs" ? "active" : ""}" onclick="captureFormDrafts();activeTab='qrs';render()">QR Gateways (4)</button>
+            <button type="button" class="tab-btn ${activeTab === "settings" ? "active" : ""}" onclick="captureFormDrafts();activeTab='settings';render()">Settings</button>
           </div>
 
           ${bodyHtml}
