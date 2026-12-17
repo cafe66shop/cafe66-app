@@ -268,6 +268,27 @@
       reader.readAsDataURL(f);
     }
 
+    function toggleFreezeUser(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      u.frozen = !Boolean(u.frozen);
+      if (u.frozen && state.sessionUserId === u.id) state.sessionUserId = null;
+      saveAdminState(u.frozen ? `User ${u.publicId || u.phone} banned/frozen.` : `User ${u.publicId || u.phone} unbanned/active.`);
+    }
+
+    function deleteUser(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      state.users = (state.users || []).filter(x => x.id !== userId);
+      state.orders = (state.orders || []).filter(o => o.userId !== userId);
+      state.deposits = (state.deposits || []).filter(d => d.userId !== userId);
+      state.withdrawals = (state.withdrawals || []).filter(w => w.userId !== userId);
+      if (state.sessionUserId === userId) state.sessionUserId = null;
+      saveAdminState(`User ${u.publicId || u.phone} deleted.`);
+    }
+
     function addDailyProduct() {
       captureFormDrafts();
       const name = (formDrafts.daily.name || "").trim();
@@ -434,8 +455,18 @@
       } else if (activeTab === "users") {
         bodyHtml = `<div class="card"><h3 style="margin-top:0;">Users (${users.length})</h3>${users.map(u => `
           <div class="item-box">
-            <div class="row"><b>${escapeHtml(u.publicId || u.id)} • +91 ${escapeHtml(u.phone)}</b><span class="badge b-ok">₹${formatInr(u.walletBalance)}</span></div>
-            <div class="muted">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")}</div>
+            <div class="row">
+              <div>
+                <b>${escapeHtml(u.publicId || u.id)} • +91 ${escapeHtml(u.phone)}</b>
+                <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED / FROZEN" : "ACTIVE"}</span>
+              </div>
+              <span class="badge b-ok">₹${formatInr(u.walletBalance)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn secondary" onclick="toggleFreezeUser('${u.id}')">${u.frozen ? "Unban User" : "Ban User"}</button>
+              <button type="button" class="btn danger" onclick="deleteUser('${u.id}')">Delete User</button>
+            </div>
           </div>`).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
       } else if (activeTab === "deposits") {
         bodyHtml = `<div class="card"><h3 style="margin-top:0;">Deposits (${deposits.length})</h3>${deposits.map(d => `
@@ -610,7 +641,7 @@
           <div class="topbar">
             <div>
               <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (4 QRs, Product Count 1/2/3+, UIDs, Password &amp; Wallet)</div>
+              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Users Ban/Delete, 4 QRs, Product Count 1/2/3+, UIDs, Password &amp; Wallet)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
