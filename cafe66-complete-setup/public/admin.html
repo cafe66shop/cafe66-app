@@ -35,6 +35,8 @@
     .b-warn { background: var(--warn-bg); color: var(--warn); }
     .b-bad { background: var(--bad-bg); color: var(--bad); }
     .item-box { border: 1px solid var(--line); background: #fbf7f3; border-radius: 12px; padding: 10px; margin-top: 8px; }
+    .user-ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 700px) { .user-ctrl-grid { grid-template-columns: 1fr; } }
     .qr-preview { max-width: 130px; max-height: 130px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; }
     .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; z-index: 99; display: none; }
     .lock-screen { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 10px 26px rgba(36, 19, 9, 0.1); }
@@ -68,7 +70,9 @@
       special: { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" },
       limits: { "Daily-Product": null, "VIP-Product": null, "Daily Specials": null },
       qrs: null,
-      settings: null
+      settings: null,
+      userPass: {},
+      userBonus: {}
     };
 
     function showToast(msg) {
@@ -227,6 +231,11 @@
         setIfExists("setInviteBonus", el => { formDrafts.settings.inviteBonusPercent = el.value; });
         setIfExists("setMaintMsg", el => { formDrafts.settings.maintenanceMessage = el.value; });
       }
+
+      (state && Array.isArray(state.users) ? state.users : []).forEach(u => {
+        setIfExists(`upass_${u.id}`, el => { formDrafts.userPass[u.id] = el.value; });
+        setIfExists(`ubonus_${u.id}`, el => { formDrafts.userBonus[u.id] = el.value; });
+      });
     }
 
     async function syncBackendPull(forceRender = false) {
@@ -268,6 +277,29 @@
       reader.readAsDataURL(f);
     }
 
+    function changeUserPassword(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      const newPass = String(formDrafts.userPass[userId] || "").trim();
+      if (newPass.length < 3) return showToast("Enter new password (minimum 3 characters).");
+      u.password = newPass;
+      formDrafts.userPass[userId] = "";
+      saveAdminState(`Password updated for ${u.publicId || u.phone}!`);
+    }
+
+    function giveUserBonus(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      const bonusAmt = Number(formDrafts.userBonus[userId] || 0);
+      if (!Number.isFinite(bonusAmt) || bonusAmt <= 0) return showToast("Enter valid bonus amount (greater than 0).");
+      u.walletBalance = +(Number(u.walletBalance || 0) + bonusAmt).toFixed(2);
+      u.inviteBonusEarned = +(Number(u.inviteBonusEarned || 0) + bonusAmt).toFixed(2);
+      formDrafts.userBonus[userId] = "";
+      saveAdminState(`₹${formatInr(bonusAmt)} bonus credited to ${u.publicId || u.phone}!`);
+    }
+
     function toggleFreezeUser(userId) {
       captureFormDrafts();
       const u = (state.users || []).find(x => x.id === userId);
@@ -286,6 +318,8 @@
       state.deposits = (state.deposits || []).filter(d => d.userId !== userId);
       state.withdrawals = (state.withdrawals || []).filter(w => w.userId !== userId);
       if (state.sessionUserId === userId) state.sessionUserId = null;
+      delete formDrafts.userPass[userId];
+      delete formDrafts.userBonus[userId];
       saveAdminState(`User ${u.publicId || u.phone} deleted.`);
     }
 
@@ -453,7 +487,10 @@
             <div class="card"><div class="muted">Pending Deposits</div><div style="font-size:22px;font-weight:800;">${deposits.filter(d => d.status === "PENDING").length}</div></div>
           </div>`;
       } else if (activeTab === "users") {
-        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Users (${users.length})</h3>${users.map(u => `
+        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Users (${users.length})</h3>${users.map(u => {
+          const passDraft = formDrafts.userPass[u.id] !== undefined ? formDrafts.userPass[u.id] : "";
+          const bonusDraft = formDrafts.userBonus[u.id] !== undefined ? formDrafts.userBonus[u.id] : "";
+          return `
           <div class="item-box">
             <div class="row">
               <div>
@@ -462,12 +499,31 @@
               </div>
               <span class="badge b-ok">₹${formatInr(u.walletBalance)}</span>
             </div>
-            <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")}</div>
-            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")} • Bonus Earned: ₹${formatInr(u.inviteBonusEarned || 0)}</div>
+
+            <div class="user-ctrl-grid">
+              <div>
+                <label>Change User Password</label>
+                <div class="row">
+                  <input id="upass_${u.id}" type="text" value="${escapeHtml(passDraft)}" oninput="formDrafts.userPass['${u.id}']=this.value" placeholder="New password (3+ chars)" style="flex:1;min-width:140px;" />
+                  <button type="button" class="btn secondary" onclick="changeUserPassword('${u.id}')">Change Password</button>
+                </div>
+              </div>
+              <div>
+                <label>Give Bonus (₹)</label>
+                <div class="row">
+                  <input id="ubonus_${u.id}" type="number" min="1" value="${escapeHtml(bonusDraft)}" oninput="formDrafts.userBonus['${u.id}']=this.value" placeholder="Bonus amount (e.g. 50)" style="flex:1;min-width:120px;" />
+                  <button type="button" class="btn" onclick="giveUserBonus('${u.id}')">Give Bonus</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn secondary" onclick="toggleFreezeUser('${u.id}')">${u.frozen ? "Unban User" : "Ban User"}</button>
               <button type="button" class="btn danger" onclick="deleteUser('${u.id}')">Delete User</button>
             </div>
-          </div>`).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
+          </div>`;
+        }).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
       } else if (activeTab === "deposits") {
         bodyHtml = `<div class="card"><h3 style="margin-top:0;">Deposits (${deposits.length})</h3>${deposits.map(d => `
           <div class="item-box">
@@ -641,7 +697,7 @@
           <div class="topbar">
             <div>
               <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Users Ban/Delete, 4 QRs, Product Count 1/2/3+, UIDs, Password &amp; Wallet)</div>
+              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Password Reset, Bonus, Ban/Delete, 4 QRs &amp; Products)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
