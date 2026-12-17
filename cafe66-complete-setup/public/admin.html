@@ -277,6 +277,30 @@
       reader.readAsDataURL(f);
     }
 
+    function deleteDeposit(id) {
+      captureFormDrafts();
+      state.deposits = (state.deposits || []).filter(d => d.id !== id);
+      saveAdminState("Deposit entry deleted.");
+    }
+
+    function clearDepositHistory() {
+      captureFormDrafts();
+      state.deposits = [];
+      saveAdminState("All deposit history cleared.");
+    }
+
+    function deleteWithdrawal(id) {
+      captureFormDrafts();
+      state.withdrawals = (state.withdrawals || []).filter(w => w.id !== id);
+      saveAdminState("Withdrawal entry deleted.");
+    }
+
+    function clearWithdrawalHistory() {
+      captureFormDrafts();
+      state.withdrawals = [];
+      saveAdminState("All withdrawal history cleared.");
+    }
+
     function changeUserPassword(userId) {
       captureFormDrafts();
       const u = (state.users || []).find(x => x.id === userId);
@@ -525,20 +549,26 @@
           </div>`;
         }).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
       } else if (activeTab === "deposits") {
-        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Deposits (${deposits.length})</h3>${deposits.map(d => `
+        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Deposits (${deposits.length})</h3>${deposits.length ? `<button type="button" class="btn danger" onclick="clearDepositHistory()">Clear All Deposits</button>` : ""}</div>${deposits.map(d => `
           <div class="item-box">
             <div class="row"><b>₹${formatInr(d.amount)} • UTR: ${escapeHtml(d.utr)}</b><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
             <div class="muted">User: ${escapeHtml(d.userId)} • Sender: ${escapeHtml(d.senderName)} • ${escapeHtml(d.qrLabel || "")}</div>
             ${d.screenshot ? `<img class="qr-preview" src="${escapeHtml(d.screenshot)}" alt="Receipt" />` : ""}
-            ${d.status === "PENDING" ? `<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="approveDeposit('${d.id}')">Approve</button><button class="btn danger" onclick="rejectDeposit('${d.id}')">Reject</button></div>` : ""}
-          </div>`).join("") || `<div class="muted">No deposits found.</div>`}</div>`;
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              ${d.status === "PENDING" ? `<button type="button" class="btn" onclick="approveDeposit('${d.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectDeposit('${d.id}')">Reject</button>` : ""}
+              <button type="button" class="btn ghost" onclick="deleteDeposit('${d.id}')">Delete Entry</button>
+            </div>
+          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No deposits found.</div>`}</div>`;
       } else if (activeTab === "withdrawals") {
-        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Withdrawals (${withdrawals.length})</h3>${withdrawals.map(w => `
+        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Withdrawals (${withdrawals.length})</h3>${withdrawals.length ? `<button type="button" class="btn danger" onclick="clearWithdrawalHistory()">Clear All Withdrawals</button>` : ""}</div>${withdrawals.map(w => `
           <div class="item-box">
             <div class="row"><b>₹${formatInr(w.amount)} (Net ₹${formatInr(w.netPayout)})</b><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
             <div class="muted">${escapeHtml(w.method)} • ${escapeHtml(w.dest)}</div>
-            ${w.status === "PENDING" ? `<div style="margin-top:8px;display:flex;gap:8px;"><button class="btn" onclick="approveWithdrawal('${w.id}')">Approve</button><button class="btn danger" onclick="rejectWithdrawal('${w.id}')">Reject &amp; Refund</button></div>` : ""}
-          </div>`).join("") || `<div class="muted">No withdrawals found.</div>`}</div>`;
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              ${w.status === "PENDING" ? `<button type="button" class="btn" onclick="approveWithdrawal('${w.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectWithdrawal('${w.id}')">Reject &amp; Refund</button>` : ""}
+              <button type="button" class="btn ghost" onclick="deleteWithdrawal('${w.id}')">Delete Entry</button>
+            </div>
+          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No withdrawals found.</div>`}</div>`;
       } else if (activeTab === "qrs") {
         bodyHtml = `
           <div class="card">
@@ -697,7 +727,7 @@
           <div class="topbar">
             <div>
               <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Password Reset, Bonus, Ban/Delete, 4 QRs &amp; Products)</div>
+              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Deposit/Withdraw Delete, Password Reset, Bonus, Ban/Delete, 4 QRs &amp; Products)</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
