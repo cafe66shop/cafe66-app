@@ -3,387 +3,780 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAFE66 — Specialty Coffee Investment</title>
-  <meta name="application-name" content="CAFE66" />
-  <meta property="og:title" content="CAFE66 — Specialty Coffee Investment" />
-  <meta property="og:site_name" content="CAFE66" />
-  <meta name="description" content="CAFE66 Specialty Coffee Investment Platform" />
+  <title>CAFE66 — Admin Control Center</title>
   <style>
     :root {
-      --bg: #f6efe8; --surface: #fbf7f3; --card: #ffffff; --ink: #241309; --muted: #6e5342;
-      --roast: #5b3316; --roast-dark: #43230f; --pill-grey: #efefef; --accent: #b86b28;
+      --bg: #f6efe8; --card: #ffffff; --ink: #241309; --muted: #6e5342;
+      --roast: #5b3316; --roast-dark: #43230f; --accent: #b86b28;
       --accent-soft: #f5e3cf; --line: #e7d5c2; --ok: #1b6b3a; --ok-bg: #e7f6ec;
       --warn: #8a4b08; --warn-bg: #fff3db; --bad: #9e1b1b; --bad-bg: #fdeaea;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #e9dfd4; color: var(--ink); line-height: 1.4; padding-bottom: 76px; }
-    body.auth-screen-mode { background: #e9dfd4; padding-bottom: 0; }
-    .wrap { max-width: 412px; min-height: 100vh; margin: 0 auto; background: var(--bg); padding: 10px 10px 24px; box-shadow: 0 0 24px rgba(36, 19, 9, 0.12); }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--roast-dark); color: #fff; padding: 10px 12px; border-radius: 14px; margin-bottom: 10px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.4px; }
-    .pill { font-size: 10.5px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #fff; border: 0; cursor: pointer; font-weight: 700; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 15px; padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(42, 22, 11, 0.04); }
-    .auth-shell { max-width: 412px; margin: 0 auto; min-height: 100vh; background: var(--roast); display: flex; flex-direction: column; box-shadow: 0 0 24px rgba(36, 19, 9, 0.14); }
-    .auth-banner { position: relative; height: 185px; background: linear-gradient(135deg, #2d1609 0%, #73401f 55%, #3d1e0c 100%); overflow: hidden; }
-    .auth-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .auth-banner-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(36, 17, 7, 0.25), rgba(89, 50, 24, 0.85)); }
-    .auth-logo-badge { position: relative; z-index: 3; width: 96px; height: 96px; margin: -50px auto 14px; border-radius: 22px; background: var(--roast); border: 3.5px solid #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 16px; }
-    .auth-logo-sub { font-size: 8.5px; letter-spacing: 1.2px; opacity: 0.85; margin-top: 2px; }
-    .auth-card { background: #fff; margin: 0 14px 22px; border-radius: 24px; padding: 18px 16px 20px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); }
-    .auth-tabs { display: flex; justify-content: space-around; align-items: center; margin-bottom: 16px; }
-    .auth-tab { background: none; border: 0; font-size: 18px; font-weight: 700; color: #8f8f8f; cursor: pointer; padding: 4px 8px 8px; position: relative; }
-    .auth-tab.active { color: #1f140d; }
-    .auth-tab.active::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 26px; height: 3px; border-radius: 999px; background: var(--roast); }
-    .pill-field { display: flex; align-items: center; background: var(--pill-grey); border-radius: 999px; padding: 11px 15px; margin-bottom: 12px; gap: 8px; }
-    .pill-prefix { font-weight: 700; font-size: 14px; color: #2b211b; padding-right: 8px; border-right: 1px solid #d4d4d4; }
-    .pill-field input { border: 0; background: transparent; padding: 0; font-size: 14px; color: #1e1e1e; outline: none; width: 100%; }
-    .auth-submit-btn { width: 100%; border: 0; border-radius: 999px; background: var(--roast); color: #fff; font-size: 15.5px; font-weight: 700; padding: 12.5px; margin-top: 4px; cursor: pointer; }
-    .auth-terms-line { text-align: center; font-size: 12px; color: #6b6b6b; margin-top: 14px; }
-    .prod-card { background: #ffffff; border-radius: 18px; padding: 11px; margin-bottom: 12px; border: 1px solid #efe4d8; box-shadow: 0 3px 12px rgba(42, 22, 11, 0.06); }
-    .prod-banner-box { position: relative; width: 100%; height: 168px; border-radius: 13px; overflow: hidden; background: linear-gradient(135deg, #241005 0%, #6d3917 55%, #2f1507 100%); margin-bottom: 10px; }
-    .prod-banner-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .prod-banner-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(16, 7, 2, 0.86) 0%, rgba(16, 7, 2, 0.14) 52%, rgba(16, 7, 2, 0.12) 100%); }
-    .prod-slot-badge { position: absolute; top: 8px; left: 10px; background: rgba(67, 35, 15, 0.88); color: #ffd8a8; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
-    .prod-timer-tag { position: absolute; top: 8px; right: 10px; background: rgba(158, 27, 27, 0.92); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
-    .prod-overlay-title { position: absolute; left: 12px; right: 12px; bottom: 12px; color: #ffffff; font-size: 19px; font-weight: 700; line-height: 1.2; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65); }
-    .prod-stats-grid2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .prod-stat-pill { background: #f0eeee; border-radius: 10px; padding: 10px 7px; display: flex; align-items: baseline; justify-content: center; gap: 5px; text-align: center; white-space: nowrap; overflow: hidden; }
-    .prod-stat-lbl { font-size: 11px; color: #6b6b6b; font-weight: 500; }
-    .prod-stat-num { font-size: 13.5px; font-weight: 800; color: #3a1f10; }
-    .prod-qty-strip { display: flex; align-items: center; justify-content: space-between; background: #faf6f2; border: 1px solid #eadbce; border-radius: 10px; padding: 5px 9px; margin-bottom: 9px; font-size: 12px; color: var(--muted); }
-    .prod-buy-btn-full { width: 100%; border: 0; border-radius: 12px; background: #5b3316; color: #ffffff; font-size: 15.5px; font-weight: 600; padding: 12px 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .prod-buy-btn-full:disabled { opacity: 0.45; cursor: not-allowed; }
-    .cart-ico { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
-    .mine-hero { position: relative; background: linear-gradient(135deg, #2b1407 0%, #6d3917 55%, #3d1d0b 100%); color: #fff; border-radius: 18px; padding: 15px 13px 14px; margin-bottom: 11px; overflow: hidden; }
-    .mine-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.22; pointer-events: none; }
-    .mine-hero-inner { position: relative; z-index: 2; }
-    .mine-profile-top { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; }
-    .mine-logo-square { width: 60px; height: 60px; border-radius: 15px; background: #5b3316; border: 2px solid rgba(255, 255, 255, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 11px; flex-shrink: 0; }
-    .mine-id-line { font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .mine-ref-chip { display: inline-block; margin-top: 5px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.28); color: #fff; font-family: monospace; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
-    .mine-3stats { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; text-align: center; padding-top: 4px; }
-    .mine-3stat-item { padding: 2px 4px; cursor: pointer; }
-    .mine-3stat-item:not(:last-child) { border-right: 1px solid rgba(255, 255, 255, 0.25); }
-    .mine-3stat-val { font-size: 14px; font-weight: 800; color: #fff; }
-    .mine-3stat-lbl { font-size: 11px; color: rgba(255, 255, 255, 0.85); margin-top: 2px; }
-    .mine-menu-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
-    .mine-tile { background: #ffffff; border: 1px solid #f0e5d9; border-radius: 14px; padding: 12px 10px; display: flex; align-items: center; gap: 9px; cursor: pointer; }
-    .mine-tile-ico { width: 30px; height: 30px; border-radius: 9px; background: #f6ede3; color: #6b3b19; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
-    .mine-tile-lbl { font-size: 12.5px; font-weight: 600; color: #2c2019; line-height: 1.2; }
-    .lock-banner { background: var(--warn-bg); border: 1px solid #ebd19a; color: var(--warn); border-radius: 10px; padding: 7px 9px; font-size: 11.5px; font-weight: 700; margin-bottom: 9px; }
-    .ref-link-box { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px; margin-top: 8px; }
-    .ref-qr-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 10px; margin: 7px 0 9px; }
-    .ref-qr-wrap img { width: 152px; height: 152px; display: block; border-radius: 8px; }
-    .ref-link-code { font-family: monospace; font-size: 11.5px; word-break: break-all; background: #fff; border: 1px dashed #d4bfa9; border-radius: 8px; padding: 7px; margin: 5px 0 7px; color: var(--roast-dark); }
-    .order-time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; margin: 7px 0; font-size: 11px; }
-    .hero { background: linear-gradient(135deg, #3b1d0d 0%, #6d3818 100%); color: #fff; border: none; }
-    .hero-banner-img { width: 100%; height: 112px; object-fit: cover; border-radius: 11px; margin-bottom: 9px; display: block; border: 1px solid rgba(255,255,255,0.2); }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .qr-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 7px 0 10px; }
-    .qr-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px; text-align: left; cursor: pointer; font-size: 11.5px; }
-    .qr-chip.active { border: 2px solid var(--roast); background: #fff7ee; }
-    .saved-item-box { border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 9px; margin-bottom: 7px; font-size: 12.5px; }
-    .qty-box { display: inline-flex; align-items: center; border: 1px solid #d4bfa9; border-radius: 8px; background: #fff; overflow: hidden; height: 28px; }
-    .qty-btn { border: 0; background: var(--accent-soft); color: var(--roast-dark); font-weight: 800; font-size: 13px; width: 26px; height: 28px; cursor: pointer; }
-    .qty-input { width: 34px; border: 0; text-align: center; font-weight: 800; font-size: 12.5px; padding: 2px; background: #fff; }
-    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 9px; }
-    .stat-label { font-size: 11px; color: var(--muted); }
-    .stat-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--roast); background: var(--roast); color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 11px; border-radius: 10px; cursor: pointer; text-decoration: none; }
-    .btn.secondary { background: var(--accent-soft); color: var(--roast-dark); border-color: #dfb993; }
-    .btn.ghost { background: transparent; color: var(--roast); border-color: var(--line); }
-    .btn.full { width: 100%; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .tabs3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 10px; }
-    .tabs4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
-    .tab-btn { padding: 8px 5px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 11px; cursor: pointer; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); padding: 14px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--roast-dark); color: #fff; padding: 12px 16px; border-radius: 16px; margin-bottom: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 12px; cursor: pointer; }
     .tab-btn.active { background: var(--roast); color: #fff; border-color: var(--roast); }
-    .badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(42, 22, 11, 0.04); }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; color: var(--roast-dark); }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #d4bfa9; background: #fff; font-size: 13.5px; color: var(--ink); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--roast); background: var(--roast); color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 13px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+    .btn.secondary { background: var(--accent-soft); color: var(--roast-dark); border-color: #dfb993; }
+    .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+    .btn.ghost { background: transparent; color: var(--roast); border-color: var(--line); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
     .b-ok { background: var(--ok-bg); color: var(--ok); }
     .b-warn { background: var(--warn-bg); color: var(--warn); }
     .b-bad { background: var(--bad-bg); color: var(--bad); }
-    .b-vip { background: #fff0c2; color: #664200; }
-    .b-uid { background: #efe4d6; color: #3b1d0d; font-family: monospace; }
-    label { display: block; font-size: 11.5px; font-weight: 700; margin: 7px 0 3px; color: var(--roast-dark); }
-    input, select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid #d4bfa9; background: #fff; font-size: 13px; color: var(--ink); }
-    .muted { color: var(--muted); font-size: 11.5px; }
-    .prog-track { width: 100%; height: 6px; border-radius: 999px; background: #efe2d4; overflow: hidden; margin: 5px 0; }
-    .prog-fill { height: 100%; background: var(--accent); }
-    .bottom-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 412px; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; }
-    .nav-item { border: 0; background: transparent; padding: 9px 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .nav-item.active { color: var(--roast-dark); background: var(--accent-soft); }
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 40; }
-    .modal-bg.open { display: flex; }
-    .modal-box { width: 100%; max-width: 392px; max-height: 86vh; overflow-y: auto; background: #fff; border-radius: 15px; padding: 14px; border: 1px solid var(--line); }
-    .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 8px 13px; border-radius: 999px; font-size: 11.5px; font-weight: 700; z-index: 60; display: none; }
-    [data-netlify-deploy-id], .netlify-drawer, iframe[title*="Netlify"] { display: none !important; visibility: hidden !important; }
+    .item-box { border: 1px solid var(--line); background: #fbf7f3; border-radius: 12px; padding: 10px; margin-top: 8px; }
+    .user-ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    @media (max-width: 700px) { .user-ctrl-grid { grid-template-columns: 1fr; } }
+    .qr-preview { max-width: 140px; max-height: 140px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; object-fit: cover; }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; z-index: 99; display: none; }
+    .lock-screen { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 10px 26px rgba(36, 19, 9, 0.1); }
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
-  <div id="authRoot"></div>
-  <div class="wrap" id="appRoot">
-    <div class="topbar">
-      <div class="brand"><span>CAFE66</span></div>
-      <div style="display:flex;gap:5px;align-items:center;" id="topActions"></div>
-    </div>
-    <div id="mainView"></div>
-  </div>
-  <div class="bottom-nav" id="bottomNav">
-    <button class="nav-item active" data-nav="home" onclick="setNav('home')">Home</button>
-    <button class="nav-item" data-nav="orders" onclick="setNav('orders')">Orders</button>
-    <button class="nav-item" data-nav="team" onclick="setNav('team')">Team</button>
-    <button class="nav-item" data-nav="mine" onclick="setNav('mine')">Mine</button>
-  </div>
-  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
-    <div class="modal-box" id="modalBox"></div>
-  </div>
+  <div id="root"></div>
+
   <script>
     const STORAGE_KEY = "cafe66_app_state_v3";
-    const BROWSER_SESSION_KEY = "cafe66_browser_session_user_v1";
     const TERMS_CONSENT_KEY = "cafe66_terms_consents_v1";
-    const TERMS_VERSION = "v1.0-2026-12";
-    const REF_CAPTURE_KEY = "cafe66_incoming_ref";
     const SALT = "CAFE66_INTEGRITY_LOCK_V3";
-    const CYCLE_MS = 24 * 60 * 60 * 1000;
+    const ADMIN_PASSCODE = "Anand@991";
     const CYCLE_HOUR_MS = 60 * 60 * 1000;
-    const INVITE_BONUS_MIN = 10, INVITE_BONUS_MAX = 15, INVITE_BONUS_DEFAULT = 12;
-    const CART_SVG = `<svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.87 5.48 16.5 7 16.5h12v-2H7.42c-.14 0-.25-.11-.26-.24z"/></svg>`;
-    const FALLBACK_BANNER = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='640' height='300'><rect width='640' height='300' fill='#43230f'/><text x='38' y='62' fill='#ffffff' font-family='Arial,sans-serif' font-weight='900' font-size='28'>CAFE66</text><text x='38' y='88' fill='#ffd8a8' font-family='Arial,sans-serif' font-weight='700' font-size='12'>Specialty Coffee Harvest &amp; Reserve</text></svg>");
-    const DEFAULT_PRODUCTS = [
-      { id: "p-d1", category: "Daily-Product", name: "Special Offer Plan", price: 800, dailyProfit: 3648, days: 3, badge: "Starter Roast", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-d2", category: "Daily-Product", name: "Cold Brew Reserve Lot B", price: 1200, dailyProfit: 92, days: 20, badge: "Popular", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-v1", category: "VIP-Product", name: "Single Origin Estate VIP", price: 3000, dailyProfit: 260, days: 25, badge: "VIP Reserve", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-v2", category: "VIP-Product", name: "Grand Roastery Vault VIP", price: 7500, dailyProfit: 710, days: 30, badge: "High Yield", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-s1", category: "Daily Specials", name: "Flash Roastery Drop (2 Hours)", price: 600, dailyProfit: 140, hoursTotal: 12, badge: "Flash Special", photoUrl: "", allowedPhones: [], durationValue: 2, durationUnit: "hours", activeUntilMs: Date.now() + 2 * 3600 * 1000, createdAt: "2026-01-01T00:00:00.000Z" }
-    ];
+
     const DEFAULT_FOUR_QRS = [
       { id: "qr1", label: "QR 1 — Primary UPI", upiId: "cafe66.qr1@okaxis", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 1 • Scan & submit 12-digit UTR." },
       { id: "qr2", label: "QR 2 — Secondary UPI", upiId: "cafe66.qr2@ybl", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 2 • Backup payment QR." },
       { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3 • Upload clear receipt screenshot." },
       { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4 • Manual verification required." }
     ];
-    function readBrowserSessionId() { try { return localStorage.getItem(BROWSER_SESSION_KEY) || null; } catch (_) { return null; } }
-    function writeBrowserSessionId(userId) { try { if (userId) localStorage.setItem(BROWSER_SESSION_KEY, userId); else localStorage.removeItem(BROWSER_SESSION_KEY); } catch (_) {} }
+
+    let unlocked = sessionStorage.getItem("cafe66_admin_auth") === "1";
+    let activeTab = "products";
+    let state = null;
+
+    const formDrafts = {
+      sharedProductPhoto: "",
+      daily: { name: "", price: "", profit: "", days: "", photoUrl: "" },
+      vip: { name: "", price: "", profit: "", days: "", photoUrl: "" },
+      special: { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" },
+      limits: { "Daily-Product": null, "VIP-Product": null, "Daily Specials": null },
+      qrs: null,
+      settings: null,
+      userPass: {},
+      userBonus: {}
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function formatInr(v) {
+      return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
     function normalizeFourQrs(list) {
       const arr = Array.isArray(list) ? list.slice(0, 4) : [];
-      return DEFAULT_FOUR_QRS.map((def, idx) => { const item = arr[idx] || {}; return { id: def.id, label: item.label || def.label, upiId: typeof item.upiId === "string" && item.upiId.trim() ? item.upiId.trim() : def.upiId, holder: item.holder || def.holder, active: typeof item.active === "boolean" ? item.active : def.active, qrPhotoUrl: typeof item.qrPhotoUrl === "string" ? item.qrPhotoUrl : "", note: item.note || def.note }; });
+      return DEFAULT_FOUR_QRS.map((def, idx) => {
+        const item = arr[idx] || {};
+        return {
+          id: def.id,
+          label: typeof item.label === "string" && item.label.trim() ? item.label : def.label,
+          upiId: typeof item.upiId === "string" && item.upiId.trim() ? item.upiId.trim() : def.upiId,
+          holder: typeof item.holder === "string" && item.holder.trim() ? item.holder : def.holder,
+          active: typeof item.active === "boolean" ? item.active : def.active,
+          qrPhotoUrl: typeof item.qrPhotoUrl === "string" ? item.qrPhotoUrl : "",
+          note: typeof item.note === "string" ? item.note : def.note
+        };
+      });
     }
-    function clampInviteBonusPercent(val) { const n = Number(val); if (!Number.isFinite(n)) return INVITE_BONUS_DEFAULT; return Math.min(INVITE_BONUS_MAX, Math.max(INVITE_BONUS_MIN, +n.toFixed(2))); }
-    function ensureUserPublicIds(users) {
-      let changed = false; const used = new Set();
-      (users || []).forEach(u => { if (u && u.publicId && /^UID\d+$/.test(u.publicId)) used.add(u.publicId); });
-      let seq = 10001;
-      (users || []).forEach(u => { if (!u) return; if (!u.publicId || !/^UID\d+$/.test(u.publicId)) { while (used.has("UID" + seq)) seq++; u.publicId = "UID" + seq; used.add(u.publicId); seq++; changed = true; } });
-      return changed;
-    }
-    function generateNextPublicId(users) { const used = new Set((users || []).map(u => u && u.publicId).filter(Boolean)); let seq = 10001 + (users || []).length; while (used.has("UID" + seq)) seq++; return "UID" + seq; }
-    function maskPhoneDisplay(phone) { const d = String(phone || "").replace(/\D/g, ""); return d.length >= 4 ? (d.slice(0, 2) + "*******" + d.slice(-2)) : (d || "N/A"); }
-    function getUserRefCode(user) { const seed = String((user && (user.id || user.phone || user.email)) || "guest"); let h = 2166136261; for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return "CF66" + (h >>> 0).toString(36).toUpperCase().padStart(6, "0").slice(0, 6); }
-    function buildUserInviteLink(user) { const code = getUserRefCode(user); try { const base = new URL(window.location.href); base.searchParams.set("ref", code); return base.toString(); } catch (_) { return "?ref=" + encodeURIComponent(code); } }
-    function buildUserInviteQrUrl(user) { return "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&color=241309&bgcolor=ffffff&data=" + encodeURIComponent(buildUserInviteLink(user)); }
-    function buildOfflineQrFallback(seedText) {
-      const c = document.createElement("canvas"); c.width = 220; c.height = 220;
-      const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 220, 220); ctx.fillStyle = "#241309";
-      const grid = 21, cell = 8, off = 26; let h = 2166136261;
-      for (let i = 0; i < seedText.length; i++) { h ^= seedText.charCodeAt(i); h = Math.imul(h, 16777619); }
-      const drawFinder = (gx, gy) => { ctx.fillStyle = "#241309"; ctx.fillRect(off + gx * cell, off + gy * cell, 7 * cell, 7 * cell); ctx.fillStyle = "#ffffff"; ctx.fillRect(off + (gx + 1) * cell, off + (gy + 1) * cell, 5 * cell, 5 * cell); ctx.fillStyle = "#241309"; ctx.fillRect(off + (gx + 2) * cell, off + (gy + 2) * cell, 3 * cell, 3 * cell); };
-      drawFinder(0, 0); drawFinder(grid - 7, 0); drawFinder(0, grid - 7);
-      for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) { if ((x < 8 && y < 8) || (x >= grid - 8 && y < 8) || (x < 8 && y >= grid - 8)) continue; h = Math.imul(h ^ (x * 31 + y * 17), 16777619); if ((h >>> 28) & 1) ctx.fillRect(off + x * cell, off + y * cell, cell, cell); }
-      return c.toDataURL("image/png");
-    }
-    function downloadInviteQr(refCode) {
-      const img = document.getElementById("userInviteQrImg"); if (!img) return;
-      try { const c = document.createElement("canvas"); c.width = 240; c.height = 240; const ctx = c.getContext("2d"); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 240, 240); ctx.drawImage(img, 0, 0, 240, 240); const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "CAFE66_QR_" + (refCode || "INVITE") + ".png"; a.click(); showToast("Referral QR downloaded!"); } catch (_) { window.open(img.src, "_blank"); }
-    }
-    function copyInviteLink(linkText) {
-      const text = String(linkText || ""); if (!text) return;
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") navigator.clipboard.writeText(text).then(() => showToast("Copied!"), () => fallbackCopy(text));
-      else fallbackCopy(text);
-    }
-    function fallbackCopy(text) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); showToast("Copied!"); } catch (_) {} document.body.removeChild(ta); }
-    function formatDateTime(msOrIso) { const ms = typeof msOrIso === "number" ? msOrIso : Date.parse(msOrIso || ""); if (!Number.isFinite(ms) || ms <= 0) return "—"; try { return new Date(ms).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }); } catch (_) { return new Date(ms).toLocaleString(); } }
-    function getOrderStartMs(o) { return o ? (Number(o.cycleStartMs) || Date.parse(o.createdAt || "") || 0) : 0; }
-    function getOrderCompletionMs(o) { const startMs = getOrderStartMs(o); if (!startMs) return 0; const isH = o && o.unitType === "hours"; const totalUnits = isH ? Math.max(1, Number(o.hoursTotal || 1)) : Math.max(1, Number(o.daysTotal || 1)); return startMs + totalUnits * (isH ? CYCLE_HOUR_MS : CYCLE_MS); }
-    function getProductTotalProfit(p, qty = 1) { if (!p) return 0; const isSpecial = p.category === "Daily Specials"; const cycles = isSpecial ? 1 : Math.max(1, Number(p.days || 1)); return +(Number(p.dailyProfit || 0) * cycles * Math.max(1, Number(qty || 1))).toFixed(2); }
-    function getUserOrderCounts(userId) { const orders = (state.orders || []).filter(o => o.userId === userId); return { dailyCount: orders.filter(o => o.category === "Daily-Product").reduce((sum, o) => sum + Math.max(1, Number(o.qty || 1)), 0), vipCount: orders.filter(o => o.category === "VIP-Product").reduce((sum, o) => sum + Math.max(1, Number(o.qty || 1)), 0) }; }
-    function getCategoryLockStatus(category, userId) { const { dailyCount, vipCount } = getUserOrderCounts(userId); if (category === "VIP-Product" && dailyCount < 1) return { locked: true, reason: "VIP-Product kharidne ke liye kam se kam 1 Daily-Product kharidna zaroori hai." }; if (category === "Daily Specials" && vipCount < 1) return { locked: true, reason: "Daily Specials kharidne ke liye kam se kam 1 VIP-Product kharidna zaroori hai." }; return { locked: false, reason: "" }; }
-    function normalizeSettings(rawSettings) {
-      const s = rawSettings && typeof rawSettings === "object" ? rawSettings : {};
-      const slotLimits = s.categoryProductLimits && typeof s.categoryProductLimits === "object" ? s.categoryProductLimits : {};
-      return {
-        siteActive: typeof s.siteActive === "boolean" ? s.siteActive : true, securityLocked: Boolean(s.securityLocked), lockReason: s.lockReason || "",
-        maintenanceMessage: s.maintenanceMessage || "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
-        heroPhotoUrl: typeof s.heroPhotoUrl === "string" ? s.heroPhotoUrl : "",
-        telegramUrl: s.telegramUrl || "https://t.me/cafe66_official", telegramEnabled: typeof s.telegramEnabled === "boolean" ? s.telegramEnabled : true,
-        whatsappUrl: s.whatsappUrl || "https://chat.whatsapp.com/cafe66_community", whatsappEnabled: typeof s.whatsappEnabled === "boolean" ? s.whatsappEnabled : true,
-        supportTelegramUrl: s.supportTelegramUrl || "https://t.me/cafe66_support", supportTelegramEnabled: typeof s.supportTelegramEnabled === "boolean" ? s.supportTelegramEnabled : true,
-        supportWhatsappUrl: s.supportWhatsappUrl || "https://wa.me/919999999999", supportWhatsappEnabled: typeof s.supportWhatsappEnabled === "boolean" ? s.supportWhatsappEnabled : true,
-        inviteBonusPercent: clampInviteBonusPercent(s.inviteBonusPercent),
-        categoryProductLimits: { "Daily-Product": Math.max(0, parseInt(slotLimits["Daily-Product"] || 0, 10) || 0), "VIP-Product": Math.max(0, parseInt(slotLimits["VIP-Product"] || 0, 10) || 0), "Daily Specials": Math.max(0, parseInt(slotLimits["Daily Specials"] || 0, 10) || 0) }
-      };
-    }
+
     function computeSig(s) {
-      const core = JSON.stringify({ siteActive: Boolean(s.settings && s.settings.siteActive), securityLocked: Boolean(s.settings && s.settings.securityLocked), users: (s.users || []).map(u => [u.id, Number(u.walletBalance || 0), Boolean(u.frozen)]), products: (s.products || []).map(p => [p.id, Number(p.price || 0), Number(p.dailyProfit || 0), Number(p.days || p.hoursTotal || 0)]), deposits: (s.deposits || []).map(d => [d.id, d.utr, Number(d.amount || 0), d.status]), withdrawals: (s.withdrawals || []).map(w => [w.id, Number(w.amount || 0), w.status]), orders: (s.orders || []).map(o => [o.id, Number(o.amount || 0), Number(o.accruedProfit || 0), Number(o.daysElapsed || o.hoursElapsed || 0), o.claimed]) }) + "|" + SALT;
-      let h = 2166136261; for (let i = 0; i < core.length; i++) { h ^= core.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const core = JSON.stringify({
+        siteActive: Boolean(s.settings && s.settings.siteActive),
+        securityLocked: Boolean(s.settings && s.settings.securityLocked),
+        users: (s.users || []).map(u => [u.id, Number(u.walletBalance || 0), Boolean(u.frozen)]),
+        products: (s.products || []).map(p => [p.id, Number(p.price || 0), Number(p.dailyProfit || 0), Number(p.days || p.hoursTotal || 0)]),
+        deposits: (s.deposits || []).map(d => [d.id, d.utr, Number(d.amount || 0), d.status]),
+        withdrawals: (s.withdrawals || []).map(w => [w.id, Number(w.amount || 0), w.status]),
+        orders: (s.orders || []).map(o => [o.id, Number(o.amount || 0), Number(o.accruedProfit || 0), Number(o.daysElapsed || o.hoursElapsed || 0), o.claimed])
+      }) + "|" + SALT;
+      let h = 2166136261;
+      for (let i = 0; i < core.length; i++) { h ^= core.charCodeAt(i); h = Math.imul(h, 16777619); }
       return "SIG_" + (h >>> 0).toString(16).padStart(8, "0");
     }
-    function getSpecialExpiryMs(p) { if (!p) return 0; if (typeof p.activeUntilMs === "number" && Number.isFinite(p.activeUntilMs)) return p.activeUntilMs; const created = Date.parse(p.createdAt || "") || Date.now(); const val = Math.max(1, Number(p.durationValue || 2)); return created + val * (p.durationUnit === "minutes" ? 60000 : 3600000); }
-    function formatCountdown(msLeft) { const sec = Math.max(0, Math.floor(msLeft / 1000)); return `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`; }
-    function isSpecialVisibleToUser(p, user, nowMs = Date.now()) { if (!p || p.category !== "Daily Specials") return true; if (nowMs > getSpecialExpiryMs(p)) return false; const allowed = Array.isArray(p.allowedPhones) ? p.allowedPhones.map(x => String(x).replace(/\D/g, "")).filter(Boolean) : []; if (!allowed.length) return true; const uPhone = String((user && user.phone) || "").replace(/\D/g, ""); return Boolean(uPhone && allowed.includes(uPhone)); }
-    function syncOrderCycles(target, nowMs = Date.now()) {
-      let changed = false;
-      (target.orders || []).forEach(o => {
-        if (!o.cycleStartMs) o.cycleStartMs = Date.parse(o.createdAt || "") || nowMs;
-        if (!o.lastCycleMs) o.lastCycleMs = o.cycleStartMs;
-        if (o.unitType === "hours") {
-          const totalH = Math.max(1, Number(o.hoursTotal || 1)); const curH = Number(o.hoursElapsed || 0);
-          if (!o.claimed && curH < totalH) { const elapsedH = Math.floor(Math.max(0, nowMs - Number(o.lastCycleMs)) / CYCLE_HOUR_MS); if (elapsedH > 0) { const units = Math.min(elapsedH, totalH - curH); o.hoursElapsed = curH + units; o.accruedProfit = +(Number(o.accruedProfit || 0) + units * Number(o.hourlyProfit || 0)).toFixed(2); o.lastCycleMs = Number(o.lastCycleMs) + units * CYCLE_HOUR_MS; changed = true; } }
-          return;
-        }
-        if (!o.claimed && Number(o.daysElapsed || 0) < Number(o.daysTotal || 1)) { const elapsedCycles = Math.floor(Math.max(0, nowMs - Number(o.lastCycleMs)) / CYCLE_MS); if (elapsedCycles > 0) { const units = Math.min(elapsedCycles, Number(o.daysTotal || 1) - Number(o.daysElapsed || 0)); o.daysElapsed = Number(o.daysElapsed || 0) + units; o.accruedProfit = Number(o.accruedProfit || 0) + units * Number(o.dailyProfit || 0); o.lastCycleMs = Number(o.lastCycleMs) + units * CYCLE_MS; changed = true; } }
-      });
-      return changed;
+
+    function defaultState() {
+      return {
+        settings: {
+          siteActive: true,
+          securityLocked: false,
+          lockReason: "",
+          maintenanceMessage: "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
+          heroPhotoUrl: "",
+          sharedProductPhotoUrl: "",
+          inviteBonusPercent: 12,
+          categoryProductLimits: { "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }
+        },
+        users: [],
+        sessionUserId: null,
+        products: [],
+        qrGateways: normalizeFourQrs(DEFAULT_FOUR_QRS),
+        deposits: [],
+        withdrawals: [],
+        orders: [],
+        auditLogs: [],
+        stateSig: ""
+      };
     }
-    function defaultState() { return { settings: normalizeSettings({}), users: [], sessionUserId: null, products: DEFAULT_PRODUCTS, qrGateways: normalizeFourQrs(DEFAULT_FOUR_QRS), deposits: [], withdrawals: [], orders: [], auditLogs: [], stateSig: "" }; }
+
     function loadState() {
-      const browserSid = readBrowserSessionId();
-      let raw = null; try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if (!raw) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(init)); } catch (_) {} return init; }
-      let parsed = null; try { parsed = JSON.parse(raw); } catch (_) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); return init; }
-      parsed.settings = normalizeSettings(parsed.settings); parsed.qrGateways = normalizeFourQrs(parsed.qrGateways);
-      if (!Array.isArray(parsed.products) || !parsed.products.length) parsed.products = DEFAULT_PRODUCTS;
-      parsed.sessionUserId = (browserSid && (parsed.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
-      if (ensureUserPublicIds(parsed.users || [])) { parsed.stateSig = computeSig(parsed); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch (_) {} }
-      syncOrderCycles(parsed); return parsed;
+      let raw = null;
+      try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+      if (!raw) return defaultState();
+      try {
+        const parsed = JSON.parse(raw);
+        const merged = Object.assign(defaultState(), parsed, {
+          settings: Object.assign(defaultState().settings, (parsed && parsed.settings) || {})
+        });
+        merged.qrGateways = normalizeFourQrs(merged.qrGateways);
+        return merged;
+      } catch (_) {
+        return defaultState();
+      }
     }
-    function getTermsStore() { try { const raw = localStorage.getItem(TERMS_CONSENT_KEY); const parsed = raw ? JSON.parse(raw) : null; if (parsed && typeof parsed === "object") return parsed; } catch (_) {} return { version: TERMS_VERSION, byPhone: {}, history: [] }; }
+
+    function getTermsStore() {
+      try {
+        const raw = localStorage.getItem(TERMS_CONSENT_KEY);
+        return raw ? JSON.parse(raw) : { version: "v1.0-2026-12", byPhone: {}, history: [] };
+      } catch (_) {
+        return { version: "v1.0-2026-12", byPhone: {}, history: [] };
+      }
+    }
+
     async function syncBackendPush() {
       try {
-        const sharedPayload = Object.assign({}, state, { sessionUserId: null });
-        await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appState: sharedPayload, termsConsents: getTermsStore() }) });
-      } catch (_) {}
+        const res = await fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appState: state, termsConsents: getTermsStore() })
+        });
+        if (!res.ok) showToast("Backend sync error (" + res.status + "). Check payload size.");
+      } catch (_) {
+        showToast("Network sync failed.");
+      }
     }
-    function isUserTypingAuth() { const el = document.activeElement; return Boolean(el && el.closest && el.closest("#authRoot")); }
-    function captureAuthDraft() {
-      const pEl = document.getElementById("authPhone"); const passEl = document.getElementById("authPass"); const refEl = document.getElementById("authRef");
-      if (pEl) draftPhone = String(pEl.value || "").replace(/\D/g, "").slice(0, 10);
-      if (passEl) draftPass = String(passEl.value || "");
-      if (refEl) draftRef = String(refEl.value || "");
+
+    function isUserEditingField() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = (el.tagName || "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     }
-    function onAuthPhoneInput(el) {
-      if (!el) return; const cleaned = String(el.value || "").replace(/\D/g, "").slice(0, 10);
-      if (el.value !== cleaned) el.value = cleaned; draftPhone = cleaned;
+
+    function captureFormDrafts() {
+      const setIfExists = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) fn(el);
+      };
+      setIfExists("sharedProdPhoto", el => { formDrafts.sharedProductPhoto = el.value; });
+
+      setIfExists("dName", el => { formDrafts.daily.name = el.value; });
+      setIfExists("dPrice", el => { formDrafts.daily.price = el.value; });
+      setIfExists("dProfit", el => { formDrafts.daily.profit = el.value; });
+      setIfExists("dDays", el => { formDrafts.daily.days = el.value; });
+      setIfExists("dPhoto", el => { formDrafts.daily.photoUrl = el.value; });
+
+      setIfExists("vName", el => { formDrafts.vip.name = el.value; });
+      setIfExists("vPrice", el => { formDrafts.vip.price = el.value; });
+      setIfExists("vProfit", el => { formDrafts.vip.profit = el.value; });
+      setIfExists("vDays", el => { formDrafts.vip.days = el.value; });
+      setIfExists("vPhoto", el => { formDrafts.vip.photoUrl = el.value; });
+
+      setIfExists("sName", el => { formDrafts.special.name = el.value; });
+      setIfExists("sPrice", el => { formDrafts.special.price = el.value; });
+      setIfExists("sProfit", el => { formDrafts.special.profit = el.value; });
+      setIfExists("sHoursTotal", el => { formDrafts.special.hoursTotal = el.value; });
+      setIfExists("sDurationHrs", el => { formDrafts.special.durationHours = el.value; });
+      setIfExists("sPhoto", el => { formDrafts.special.photoUrl = el.value; });
+
+      setIfExists("lim_Daily-Product", el => { formDrafts.limits["Daily-Product"] = el.value; });
+      setIfExists("lim_VIP-Product", el => { formDrafts.limits["VIP-Product"] = el.value; });
+      setIfExists("lim_Daily Specials", el => { formDrafts.limits["Daily Specials"] = el.value; });
+
+      if (Array.isArray(formDrafts.qrs)) {
+        formDrafts.qrs.forEach((q, idx) => {
+          setIfExists(`qrLabel_${idx}`, el => { q.label = el.value; });
+          setIfExists(`qrUpi_${idx}`, el => { q.upiId = el.value; });
+          setIfExists(`qrHolder_${idx}`, el => { q.holder = el.value; });
+          setIfExists(`qrPhoto_${idx}`, el => { q.qrPhotoUrl = el.value; });
+          setIfExists(`qrNote_${idx}`, el => { q.note = el.value; });
+          setIfExists(`qrActive_${idx}`, el => { q.active = Boolean(el.checked); });
+        });
+      }
+
+      if (formDrafts.settings) {
+        setIfExists("setHeroPhoto", el => { formDrafts.settings.heroPhotoUrl = el.value; });
+        setIfExists("setInviteBonus", el => { formDrafts.settings.inviteBonusPercent = el.value; });
+        setIfExists("setMaintMsg", el => { formDrafts.settings.maintenanceMessage = el.value; });
+      }
+
+      (state && Array.isArray(state.users) ? state.users : []).forEach(u => {
+        setIfExists(`upass_${u.id}`, el => { formDrafts.userPass[u.id] = el.value; });
+        setIfExists(`ubonus_${u.id}`, el => { formDrafts.userBonus[u.id] = el.value; });
+      });
     }
-    async function syncBackendPull() {
+
+    async function syncBackendPull(forceRender = false) {
+      if (!unlocked) return;
       try {
-        const res = await fetch("/api/state", { cache: "no-store" }); if (!res.ok) return;
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (!res.ok) return;
         const data = await res.json();
-        if (data && data.ok && data.appState && Array.isArray(data.appState.users)) {
-          const browserSid = readBrowserSessionId();
-          const merged = Object.assign(defaultState(), data.appState);
-          merged.sessionUserId = (browserSid && (merged.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
-          merged.settings = normalizeSettings(merged.settings); merged.qrGateways = normalizeFourQrs(merged.qrGateways);
-          if (!Array.isArray(merged.products) || !merged.products.length) merged.products = DEFAULT_PRODUCTS;
-          ensureUserPublicIds(merged.users || []); syncOrderCycles(merged); merged.stateSig = computeSig(merged); state = merged;
+        if (data && data.ok && data.appState) {
+          const merged = Object.assign(defaultState(), data.appState, {
+            settings: Object.assign(defaultState().settings, (data.appState.settings) || {})
+          });
+          merged.qrGateways = normalizeFourQrs(merged.qrGateways);
+          state = merged;
+          state.stateSig = computeSig(state);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-          if (data.termsConsents) try { localStorage.setItem(TERMS_CONSENT_KEY, JSON.stringify(data.termsConsents)); } catch (_) {}
-          if (!isUserTypingAuth()) render();
+          if (forceRender || !isUserEditingField()) render();
         }
       } catch (_) {}
     }
-    function saveState() {
-      ensureUserPublicIds(state.users || []); syncOrderCycles(state);
-      const validSid = (state.sessionUserId && (state.users || []).some(u => u.id === state.sessionUserId && !u.frozen)) ? state.sessionUserId : null;
-      state.sessionUserId = validSid; writeBrowserSessionId(validSid);
-      state.stateSig = computeSig(state); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-      render(); syncBackendPush();
+
+    function saveAdminState(msg) {
+      state.qrGateways = normalizeFourQrs(state.qrGateways);
+      state.stateSig = computeSig(state);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      render();
+      syncBackendPush();
+      if (msg) showToast(msg);
     }
-    function logoutUser() {
-      state.sessionUserId = null; writeBrowserSessionId(null); draftPhone = ""; draftPass = ""; draftRef = "";
-      saveState(); showToast("Logged out.");
+
+    function compressImageToDataUrl(file, maxW, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round((img.width || maxW) * scale));
+          c.height = Math.max(1, Math.round((img.height || maxW) * scale));
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => cb(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
     }
-    function saveTermsConsentByPhone(user, authMethod) {
-      if (!user || !user.phone) return; const cleanPhone = String(user.phone).replace(/\D/g, ""); if (!cleanPhone) return;
-      const store = getTermsStore(); store.byPhone = store.byPhone || {}; store.history = Array.isArray(store.history) ? store.history : [];
-      const rec = { phone: cleanPhone, userId: user.id, publicId: user.publicId || "", name: user.name || ("User " + cleanPhone.slice(-4)), authMethod: authMethod || "phone", termsVersion: TERMS_VERSION, accepted: true, acceptedAt: new Date().toISOString() };
-      store.byPhone[cleanPhone] = rec; store.history = [rec, ...store.history].slice(0, 200);
-      try { localStorage.setItem(TERMS_CONSENT_KEY, JSON.stringify(store)); } catch (_) {} syncBackendPush();
+
+    function handlePhotoFile(input, onLoaded) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      compressImageToDataUrl(f, 800, 0.78, dataUrl => {
+        onLoaded(dataUrl);
+        showToast("Photo compressed & attached!");
+      });
     }
-    let state = null, activeNav = "home", activeCategory = "Daily-Product", recordFilterTab = "all", recordStatusFilter = "ALL";
-    let authTabMode = "login", selectedQrId = "qr1", receiptDataUrl = "", wdMethodState = "UPI";
-    let draftPhone = "", draftPass = "", draftRef = "";
-    const planQuantities = {};
-    function formatInr(v) { return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function escapeHtml(str) { return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
-    function showToast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.style.display = "block"; clearTimeout(showToast._t); showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600); }
-    function setNav(nav) { activeNav = nav; render(); }
-    function openModal(html) { document.getElementById("modalBox").innerHTML = html; document.getElementById("modalBg").classList.add("open"); }
-    function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
-    function getCurrentUser() { const sid = readBrowserSessionId() || state.sessionUserId; return (state.users || []).find(u => u.id === sid && !u.frozen) || null; }
-    function getQty(productId) { return Math.max(1, Number(planQuantities[productId] || 1)); }
-    function stepQty(productId, delta) { planQuantities[productId] = Math.max(1, getQty(productId) + delta); render(); }
-    function onQtyInput(productId, rawVal) { const n = parseInt(String(rawVal || "1").replace(/\D/g, ""), 10); planQuantities[productId] = Number.isFinite(n) && n >= 1 ? n : 1; render(); }
-    function openMessagesModal() { const u = getCurrentUser(); const deps = (state.deposits || []).filter(d => d.userId === u.id).slice(0, 5); const wds = (state.withdrawals || []).filter(w => w.userId === u.id).slice(0, 5); openModal(`<div class="row"><strong>Messages &amp; Alerts</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="saved-item-box" style="margin-top:10px;"><b>Account Ready (${escapeHtml(u.publicId || u.id)})</b><div class="muted">Buy Daily-Product to unlock VIP-Product, and VIP-Product to unlock Daily Specials.</div></div>${deps.map(d => `<div class="saved-item-box"><b>Deposit ₹${formatInr(d.amount)}</b> • <span class="badge ${d.status === "APPROVED" ? "b-ok" : "b-warn"}">${d.status}</span><div class="muted">UTR: ${escapeHtml(d.utr)}</div></div>`).join("")}${wds.map(w => `<div class="saved-item-box"><b>Withdraw ₹${formatInr(w.amount)}</b> • <span class="badge ${w.status === "APPROVED" ? "b-ok" : "b-warn"}">${w.status}</span></div>`).join("")}`); }
-    function openPersonalInfoModal() { const u = getCurrentUser(); const s = normalizeSettings(state.settings); openModal(`<div class="row"><strong>Personal Information</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="saved-item-box" style="margin-top:10px;"><div><b>User ID:</b> ${escapeHtml(u.publicId || u.id)}</div><div><b>Mobile:</b> +91 ${escapeHtml(u.phone)}</div><div><b>Invite Code:</b> ${escapeHtml(getUserRefCode(u))}</div><div><b>Invite Bonus Slab:</b> ${s.inviteBonusPercent}%</div></div><button class="btn full" onclick="closeModal()">Done</button>`); }
-    function openIncomeDetailsModal() { const u = getCurrentUser(); const accruedSum = (state.orders || []).filter(o => o.userId === u.id).reduce((sum, o) => sum + Number(o.accruedProfit || 0), 0); openModal(`<div class="row"><strong>Income Details</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="grid2" style="margin-top:10px;"><div class="stat"><div class="stat-label">Accrued Order Income</div><div class="stat-val">₹${formatInr(accruedSum)}</div></div><div class="stat"><div class="stat-label">Invite Bonus Income</div><div class="stat-val">₹${formatInr(u.inviteBonusEarned)}</div></div></div>`); }
-    function openWithdrawalDetailsModal() { const u = getCurrentUser(); const upis = u.upiAccounts || []; const banks = u.bankAccounts || []; openModal(`<div class="row"><strong>Withdrawal Details (UPI &amp; Bank)</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="grid2" style="margin-top:10px;"><button class="btn" onclick="closeModal();openWithdrawModal()">Request Withdraw</button><button class="btn secondary" onclick="closeModal();setNav('records')">Deposit/Withdraw Record</button></div><label style="margin-top:10px;">Add UPI ID</label><div class="row"><input id="newUpiId" placeholder="yourname@okaxis" style="flex:1;" /><button class="btn secondary" onclick="addSavedUpi()">Save UPI</button></div><div style="margin-top:6px;">${upis.map(x => `<div class="saved-item-box"><b>UPI:</b> ${escapeHtml(x)}</div>`).join("")}</div><label>Add Bank Account (Holder + Bank + Acc No. + IFSC)</label><input id="bkHolder" placeholder="Account Holder Name" style="margin-bottom:5px;" /><input id="bkName" placeholder="Bank Name" style="margin-bottom:5px;" /><input id="bkAcc" placeholder="Account Number (8-20 digits)" style="margin-bottom:5px;" /><input id="bkIfsc" maxlength="11" placeholder="IFSC Code (e.g. SBIN0001234)" style="margin-bottom:7px;text-transform:uppercase;" /><button class="btn secondary full" onclick="addSavedBank()">Save Bank Account</button><div style="margin-top:6px;">${banks.map(b => `<div class="saved-item-box"><div><b>${escapeHtml(b.bankName)}</b> • ${escapeHtml(b.holder)}</div><div class="muted">Acc: <b>${escapeHtml(b.accNo)}</b> • IFSC: <b>${escapeHtml(b.ifsc)}</b></div></div>`).join("")}</div>`); }
-    function openAboutUsModal() { const s = normalizeSettings(state.settings); openModal(`<div class="row"><strong>About CAFE66</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><p class="muted" style="margin-top:8px;">CAFE66 Specialty Coffee Harvest &amp; Reserve platform.</p><div class="grid2" style="margin-top:10px;">${s.telegramEnabled && s.telegramUrl ? `<a class="btn secondary" href="${escapeHtml(s.telegramUrl)}" target="_blank" rel="noopener">Telegram Channel</a>` : ""}${s.whatsappEnabled && s.whatsappUrl ? `<a class="btn secondary" href="${escapeHtml(s.whatsappUrl)}" target="_blank" rel="noopener">WhatsApp Group</a>` : ""}</div>`); }
-    function submitPhoneLogin() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; if (!/^\d{10}$/.test(phone) || !pass) return showToast("Enter valid 10-digit phone and password."); const u = (state.users || []).find(x => x.phone === phone && x.password === pass); if (!u) return showToast("Invalid phone or password."); if (u.frozen) return showToast("Account is frozen by admin."); draftPhone = ""; draftPass = ""; draftRef = ""; state.sessionUserId = u.id; writeBrowserSessionId(u.id); saveTermsConsentByPhone(u, "phone_login"); saveState(); showToast("Welcome back!"); }
-    function submitPhoneRegister() { const phone = (document.getElementById("authPhone").value || "").replace(/\D/g, ""); const pass = document.getElementById("authPass").value || ""; const refInput = document.getElementById("authRef"); const refCode = ((refInput && refInput.value) || "").trim().toUpperCase(); if (!/^\d{10}$/.test(phone) || pass.length < 3) return showToast("Enter 10-digit phone & password (3+ chars)."); if ((state.users || []).some(x => x.phone === phone)) return showToast("Phone already registered."); const publicId = generateNextPublicId(state.users || []); const u = { id: "u-" + Date.now(), publicId, name: "User " + phone.slice(-4), phone, email: phone + "@cafe66.local", password: pass, walletBalance: 20, inviteBonusEarned: 0, frozen: false, bankAccounts: [], upiAccounts: [], referredBy: refCode, joinedAt: new Date().toISOString() }; draftPhone = ""; draftPass = ""; draftRef = ""; state.users.push(u); state.sessionUserId = u.id; writeBrowserSessionId(u.id); saveTermsConsentByPhone(u, "phone_register"); try { localStorage.removeItem(REF_CAPTURE_KEY); } catch (_) {} saveState(); showToast("Registered (" + publicId + ")! ₹20 bonus credited."); }
-    function buyPlan(productId) { const u = getCurrentUser(); const p = (state.products || []).find(x => x.id === productId); if (!u || !p) return; const lockInfo = getCategoryLockStatus(p.category, u.id); if (lockInfo.locked) return showToast(lockInfo.reason); if (p.category === "Daily Specials" && !isSpecialVisibleToUser(p, u)) return showToast("This Daily Special is unavailable."); const qty = getQty(productId); const totalPrice = +(Number(p.price) * qty).toFixed(2); if (Number(u.walletBalance) < totalPrice) return showToast("Insufficient wallet balance. Please recharge."); u.walletBalance = +(Number(u.walletBalance) - totalPrice).toFixed(2); const now = Date.now(); const isHourly = p.category === "Daily Specials"; const totalH = Math.max(1, Number(p.hoursTotal || 12)); const unitProfit = +(Number(p.dailyProfit) * qty).toFixed(2); const totalD = Math.max(1, Number(p.days || 1)); state.orders.unshift({ id: "ord-" + now, userId: u.id, productId: p.id, productName: qty > 1 ? `${p.name} (x${qty})` : p.name, category: p.category, qty, unitPrice: Number(p.price), amount: totalPrice, maturityProfit: getProductTotalProfit(p, qty), cycleStartMs: now, lastCycleMs: now, accruedProfit: 0, claimed: false, unitType: isHourly ? "hours" : "days", hoursTotal: totalH, hoursElapsed: 0, hourlyProfit: +(unitProfit / totalH).toFixed(2), dailyProfit: unitProfit, daysTotal: totalD, daysElapsed: 0, createdAt: new Date(now).toISOString() }); planQuantities[productId] = 1; activeNav = "orders"; saveState(); showToast("Plan purchased!"); }
-    function claimMaturity(orderId) { const u = getCurrentUser(); const o = (state.orders || []).find(x => x.id === orderId && x.userId === u.id); if (!o || o.claimed) return; const done = o.unitType === "hours" ? Number(o.hoursElapsed || 0) >= Number(o.hoursTotal || 1) : Number(o.daysElapsed || 0) >= Number(o.daysTotal || 1); if (!done) return showToast("Cycle not completed yet."); const payout = +(Number(o.amount) + Number(o.accruedProfit)).toFixed(2); u.walletBalance = +(Number(u.walletBalance) + payout).toFixed(2); o.claimed = true; saveState(); showToast("Claimed ₹" + formatInr(payout) + " to wallet!"); }
-    function handleReceiptFile(input) { const f = input.files && input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { receiptDataUrl = r.result; showToast("Screenshot attached."); }; r.readAsDataURL(f); }
-    function openRechargeModal() { const qrs = normalizeFourQrs(state.qrGateways).filter(q => q.active); if (!qrs.length) return showToast("No active UPI QR available right now."); const chosen = qrs.find(q => q.id === selectedQrId) || qrs[0]; selectedQrId = chosen.id; openModal(`<div class="row"><strong>Manual Recharge (4 QRs)</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><div class="qr-grid4">${qrs.map(q => `<button type="button" class="qr-chip ${q.id === chosen.id ? "active" : ""}" onclick="selectedQrId='${q.id}';openRechargeModal()"><b>${escapeHtml(q.label)}</b><div class="muted">${escapeHtml(q.upiId)}</div></button>`).join("")}</div><div class="stat" style="text-align:center;margin-bottom:8px;">${chosen.qrPhotoUrl ? `<img src="${escapeHtml(chosen.qrPhotoUrl)}" alt="QR" style="max-width:140px;border-radius:10px;margin-bottom:6px;" />` : ""}<div>UPI ID: <b>${escapeHtml(chosen.upiId)}</b></div><div class="muted">${escapeHtml(chosen.note)}</div></div><label>Amount (₹)</label><input id="depAmt" type="number" min="100" placeholder="800" /><label>Sender Name</label><input id="depSender" placeholder="Your UPI name" /><label>12-Digit UTR</label><input id="depUtr" maxlength="12" placeholder="123456789012" /><label>Payment Screenshot</label><input type="file" accept="image/*" onchange="handleReceiptFile(this)" /><div style="margin-top:10px;"><button class="btn full" onclick="submitDeposit()">Submit Deposit</button></div>`); }
-    function submitDeposit() { const u = getCurrentUser(); const chosen = normalizeFourQrs(state.qrGateways).find(q => q.id === selectedQrId) || DEFAULT_FOUR_QRS[0]; const amount = Number(document.getElementById("depAmt").value || 0); const senderName = (document.getElementById("depSender").value || "").trim(); const utr = (document.getElementById("depUtr").value || "").trim(); if (amount < 100 || !senderName || !/^\d{12}$/.test(utr) || !receiptDataUrl) return showToast("Enter amount (min ₹100), sender name, 12-digit UTR & screenshot."); if ((state.deposits || []).some(d => d.utr === utr)) return showToast("This UTR has already been submitted."); state.deposits.unshift({ id: "dep-" + Date.now(), userId: u.id, qrId: chosen.id, qrLabel: chosen.label, amount, senderName, utr, screenshot: receiptDataUrl, status: "PENDING", createdAt: new Date().toISOString() }); receiptDataUrl = ""; closeModal(); saveState(); showToast("Deposit submitted for admin approval."); }
-    function addSavedUpi() { const u = getCurrentUser(); const upi = (document.getElementById("newUpiId").value || "").trim(); if (!/^[\w.\-]{2,}@[\w.\-]{2,}$/.test(upi)) return showToast("Enter valid UPI ID."); u.upiAccounts = u.upiAccounts || []; if (!u.upiAccounts.includes(upi)) u.upiAccounts.push(upi); saveState(); showToast("UPI saved."); openWithdrawalDetailsModal(); }
-    function addSavedBank() { const u = getCurrentUser(); const holder = (document.getElementById("bkHolder").value || "").trim(); const bankName = (document.getElementById("bkName").value || "").trim(); const accNo = (document.getElementById("bkAcc").value || "").trim(); const ifsc = (document.getElementById("bkIfsc").value || "").trim().toUpperCase(); if (!holder || !bankName || !/^\d{8,20}$/.test(accNo) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return showToast("Enter valid Holder, Bank, Acc No. & 11-char IFSC."); u.bankAccounts = u.bankAccounts || []; u.bankAccounts.push({ id: "bk-" + Date.now(), holder, bankName, accNo, ifsc }); saveState(); showToast("Bank account saved."); openWithdrawalDetailsModal(); }
-    function openWithdrawModal() { const u = getCurrentUser(); const upis = u.upiAccounts || []; const banks = u.bankAccounts || []; openModal(`<div class="row"><strong>Withdraw (5% Fee)</strong><button class="btn ghost" onclick="closeModal()">✕</button></div><p class="muted">Available Wallet: <b>₹${formatInr(u.walletBalance)}</b></p><label>Amount (₹)</label><input id="wdAmt" type="number" min="100" placeholder="500" /><label>Payout Method</label><select id="wdMethod" onchange="wdMethodState=this.value;openWithdrawModal()"><option value="UPI" ${wdMethodState === "UPI" ? "selected" : ""}>UPI</option><option value="BANK" ${wdMethodState === "BANK" ? "selected" : ""}>Bank Account</option></select>${wdMethodState === "UPI" ? `<label>Saved UPI</label><select id="wdUpiPick">${upis.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("")}</select><label>Or Enter UPI ID</label><input id="wdUpiManual" placeholder="name@okaxis" />` : `<label>Saved Bank</label><select id="wdBankPick">${banks.map(b => `<option value="${escapeHtml(b.holder + " • " + b.bankName + " • Acc: " + b.accNo + " • IFSC: " + b.ifsc)}">${escapeHtml(b.bankName + " (" + b.accNo.slice(-4) + ") • IFSC: " + b.ifsc)}</option>`).join("")}</select><label>Or Enter Manual Bank + IFSC</label><input id="wdBankManual" placeholder="Holder Name / Bank Name / Acc No / IFSC" />`}<div style="margin-top:10px;"><button class="btn full" onclick="submitWithdrawal()">Request Withdrawal</button></div>`); }
-    function submitWithdrawal() { const u = getCurrentUser(); const amount = Number(document.getElementById("wdAmt").value || 0); const method = document.getElementById("wdMethod").value; let dest = method === "UPI" ? (((document.getElementById("wdUpiManual") && document.getElementById("wdUpiManual").value) || "").trim() || (document.getElementById("wdUpiPick") ? document.getElementById("wdUpiPick").value : "")) : (((document.getElementById("wdBankManual") && document.getElementById("wdBankManual").value) || "").trim() || (document.getElementById("wdBankPick") ? document.getElementById("wdBankPick").value : "")); if (amount < 100 || amount > Number(u.walletBalance) || !dest) return showToast("Check amount (min ₹100), balance & destination."); const fee = +(amount * 0.05).toFixed(2); u.walletBalance = +(Number(u.walletBalance) - amount).toFixed(2); state.withdrawals.unshift({ id: "wd-" + Date.now(), userId: u.id, amount, fee, netPayout: +(amount - fee).toFixed(2), method, dest, status: "PENDING", createdAt: new Date().toISOString() }); closeModal(); saveState(); showToast("Withdrawal requested!"); }
+
+    function applySharedPhotoToAllProducts() {
+      captureFormDrafts();
+      const photoUrl = (formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
+      if (!photoUrl) return showToast("Pehle 1 photo upload ya URL enter karein.");
+      state.settings.sharedProductPhotoUrl = photoUrl;
+      state.products = (state.products || []).map(p => Object.assign({}, p, { photoUrl }));
+      saveAdminState(`Same photo applied to all ${state.products.length} products!`);
+    }
+
+    function deleteDeposit(id) {
+      captureFormDrafts();
+      state.deposits = (state.deposits || []).filter(d => d.id !== id);
+      saveAdminState("Deposit entry deleted.");
+    }
+
+    function clearDepositHistory() {
+      captureFormDrafts();
+      state.deposits = [];
+      saveAdminState("All deposit history cleared.");
+    }
+
+    function deleteWithdrawal(id) {
+      captureFormDrafts();
+      state.withdrawals = (state.withdrawals || []).filter(w => w.id !== id);
+      saveAdminState("Withdrawal entry deleted.");
+    }
+
+    function clearWithdrawalHistory() {
+      captureFormDrafts();
+      state.withdrawals = [];
+      saveAdminState("All withdrawal history cleared.");
+    }
+
+    function changeUserPassword(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      const newPass = String(formDrafts.userPass[userId] || "").trim();
+      if (newPass.length < 3) return showToast("Enter new password (minimum 3 characters).");
+      u.password = newPass;
+      formDrafts.userPass[userId] = "";
+      saveAdminState(`Password updated for ${u.publicId || u.phone}!`);
+    }
+
+    function giveUserBonus(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      const bonusAmt = Number(formDrafts.userBonus[userId] || 0);
+      if (!Number.isFinite(bonusAmt) || bonusAmt <= 0) return showToast("Enter valid bonus amount.");
+      u.walletBalance = +(Number(u.walletBalance || 0) + bonusAmt).toFixed(2);
+      u.inviteBonusEarned = +(Number(u.inviteBonusEarned || 0) + bonusAmt).toFixed(2);
+      formDrafts.userBonus[userId] = "";
+      saveAdminState(`₹${formatInr(bonusAmt)} bonus credited to ${u.publicId || u.phone}!`);
+    }
+
+    function toggleFreezeUser(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      u.frozen = !Boolean(u.frozen);
+      if (u.frozen && state.sessionUserId === u.id) state.sessionUserId = null;
+      saveAdminState(u.frozen ? `User ${u.publicId || u.phone} banned/frozen.` : `User ${u.publicId || u.phone} unbanned/active.`);
+    }
+
+    function deleteUser(userId) {
+      captureFormDrafts();
+      const u = (state.users || []).find(x => x.id === userId);
+      if (!u) return;
+      state.users = (state.users || []).filter(x => x.id !== userId);
+      state.orders = (state.orders || []).filter(o => o.userId !== userId);
+      state.deposits = (state.deposits || []).filter(d => d.userId !== userId);
+      state.withdrawals = (state.withdrawals || []).filter(w => w.userId !== userId);
+      if (state.sessionUserId === userId) state.sessionUserId = null;
+      delete formDrafts.userPass[userId];
+      delete formDrafts.userBonus[userId];
+      saveAdminState(`User ${u.publicId || u.phone} deleted.`);
+    }
+
+    function addDailyProduct() {
+      captureFormDrafts();
+      const name = (formDrafts.daily.name || "").trim();
+      const price = Number(formDrafts.daily.price || 0);
+      const dailyProfit = Number(formDrafts.daily.profit || 0);
+      const days = Math.max(1, parseInt(formDrafts.daily.days || "1", 10) || 1);
+      const photoUrl = (formDrafts.daily.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
+      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Plan Name, Price & Daily Profit.");
+      state.products = state.products || [];
+      state.products.unshift({ id: "p-d-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily-Product", name, price, dailyProfit, days, badge: "Daily Plan", photoUrl, createdAt: new Date().toISOString() });
+      formDrafts.daily = { name: "", price: "", profit: "", days: "", photoUrl: "" };
+      saveAdminState("Daily plan added (unlimited enabled)!");
+    }
+
+    function addVipProduct() {
+      captureFormDrafts();
+      const name = (formDrafts.vip.name || "").trim();
+      const price = Number(formDrafts.vip.price || 0);
+      const dailyProfit = Number(formDrafts.vip.profit || 0);
+      const days = Math.max(1, parseInt(formDrafts.vip.days || "1", 10) || 1);
+      const photoUrl = (formDrafts.vip.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
+      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid VIP Plan Name, Price & Daily Profit.");
+      state.products = state.products || [];
+      state.products.unshift({ id: "p-v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "VIP-Product", name, price, dailyProfit, days, badge: "VIP Plan", photoUrl, createdAt: new Date().toISOString() });
+      formDrafts.vip = { name: "", price: "", profit: "", days: "", photoUrl: "" };
+      saveAdminState("VIP plan added (unlimited enabled)!");
+    }
+
+    function addSpecialProduct() {
+      captureFormDrafts();
+      const name = (formDrafts.special.name || "").trim();
+      const price = Number(formDrafts.special.price || 0);
+      const dailyProfit = Number(formDrafts.special.profit || 0);
+      const hoursTotal = Math.max(1, parseInt(formDrafts.special.hoursTotal || "12", 10) || 12);
+      const durationHours = Math.max(1, parseInt(formDrafts.special.durationHours || "2", 10) || 2);
+      const photoUrl = (formDrafts.special.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
+      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Special Name, Price & Cycle Profit.");
+      state.products = state.products || [];
+      state.products.unshift({ id: "p-s-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily Specials", name, price, dailyProfit, hoursTotal, badge: "Flash Special", photoUrl, allowedPhones: [], durationValue: durationHours, durationUnit: "hours", activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS, createdAt: new Date().toISOString() });
+      formDrafts.special = { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" };
+      saveAdminState("Daily special added (unlimited enabled)!");
+    }
+
+    function deleteProduct(productId) {
+      captureFormDrafts();
+      state.products = (state.products || []).filter(p => p.id !== productId);
+      saveAdminState("Product deleted.");
+    }
+
+    function setCategoryLimit(category, val) {
+      captureFormDrafts();
+      const clean = Math.max(0, parseInt(val || "0", 10) || 0);
+      state.settings.categoryProductLimits = state.settings.categoryProductLimits || {};
+      state.settings.categoryProductLimits[category] = clean;
+      formDrafts.limits[category] = null;
+      saveAdminState(category + " limit set to " + (clean === 0 ? "Unlimited" : clean));
+    }
+
+    function saveQrGateways() {
+      captureFormDrafts();
+      if (!Array.isArray(formDrafts.qrs)) return;
+      state.qrGateways = normalizeFourQrs(formDrafts.qrs);
+      formDrafts.qrs = null;
+      saveAdminState("All 4 QR gateways saved & synced!");
+    }
+
+    function savePlatformSettings() {
+      captureFormDrafts();
+      if (!formDrafts.settings) return;
+      const bonusNum = Math.min(15, Math.max(10, Number(formDrafts.settings.inviteBonusPercent || 12) || 12));
+      state.settings.heroPhotoUrl = (formDrafts.settings.heroPhotoUrl || "").trim();
+      state.settings.inviteBonusPercent = bonusNum;
+      state.settings.maintenanceMessage = (formDrafts.settings.maintenanceMessage || "").trim() || defaultState().settings.maintenanceMessage;
+      formDrafts.settings = null;
+      saveAdminState("Platform settings saved!");
+    }
+
+    function toggleSiteLock() {
+      captureFormDrafts();
+      state.settings.siteActive = !state.settings.siteActive;
+      saveAdminState(state.settings.siteActive ? "Website is now ACTIVE." : "Website set to OFFLINE.");
+    }
+
+    function approveDeposit(id) {
+      captureFormDrafts();
+      const d = (state.deposits || []).find(x => x.id === id);
+      if (!d || d.status !== "PENDING") return;
+      d.status = "APPROVED";
+      const u = (state.users || []).find(x => x.id === d.userId);
+      if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2);
+      saveAdminState("Deposit approved & balance credited.");
+    }
+
+    function rejectDeposit(id) {
+      captureFormDrafts();
+      const d = (state.deposits || []).find(x => x.id === id);
+      if (!d || d.status !== "PENDING") return;
+      d.status = "REJECTED";
+      saveAdminState("Deposit rejected.");
+    }
+
+    function approveWithdrawal(id) {
+      captureFormDrafts();
+      const w = (state.withdrawals || []).find(x => x.id === id);
+      if (!w || w.status !== "PENDING") return;
+      w.status = "APPROVED";
+      saveAdminState("Withdrawal approved.");
+    }
+
+    function rejectWithdrawal(id) {
+      captureFormDrafts();
+      const w = (state.withdrawals || []).find(x => x.id === id);
+      if (!w || w.status !== "PENDING") return;
+      w.status = "REJECTED";
+      const u = (state.users || []).find(x => x.id === w.userId);
+      if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2);
+      saveAdminState("Withdrawal rejected & refunded to wallet.");
+    }
+
+    function unlockAdmin() {
+      const pass = (document.getElementById("adminPassInput").value || "").trim();
+      if (pass !== ADMIN_PASSCODE) return showToast("Incorrect admin passcode.");
+      unlocked = true;
+      sessionStorage.setItem("cafe66_admin_auth", "1");
+      state = loadState();
+      render();
+      syncBackendPull(true);
+    }
+
     function render() {
-      captureAuthDraft();
-      state = loadState(); const s = normalizeSettings(state.settings);
-      if (s.securityLocked || !s.siteActive) { document.body.classList.remove("auth-screen-mode"); document.getElementById("authRoot").innerHTML = ""; document.getElementById("appRoot").style.display = "block"; document.getElementById("bottomNav").style.display = "none"; document.getElementById("topActions").innerHTML = `<span class="pill">${s.securityLocked ? "LOCKED" : "OFFLINE"}</span>`; document.getElementById("mainView").innerHTML = `<div class="card"><h3>${s.securityLocked ? "Security Lock Active" : "Website Under Maintenance"}</h3><p class="muted">${escapeHtml(s.lockReason || s.maintenanceMessage)}</p></div>`; return; }
-      const u = getCurrentUser();
-      if (!u) {
-        const savedRef = draftRef || (localStorage.getItem(REF_CAPTURE_KEY) || "");
-        document.body.classList.add("auth-screen-mode"); document.getElementById("appRoot").style.display = "none"; document.getElementById("bottomNav").style.display = "none";
-        document.getElementById("authRoot").innerHTML = `<div class="auth-shell"><div class="auth-banner"><img src="${s.heroPhotoUrl || FALLBACK_BANNER}" alt="CAFE66" /><div class="auth-banner-overlay"></div></div><div class="auth-logo-badge">CAFE66<div class="auth-logo-sub">ROASTERY</div></div><div class="auth-card"><div class="auth-tabs"><button type="button" class="auth-tab ${authTabMode === "login" ? "active" : ""}" onclick="captureAuthDraft();authTabMode='login';render()">Login</button><button type="button" class="auth-tab ${authTabMode === "register" ? "active" : ""}" onclick="captureAuthDraft();authTabMode='register';render()">Register</button></div><div class="pill-field"><span class="pill-prefix">+91</span><input id="authPhone" type="tel" inputmode="numeric" maxlength="10" value="${escapeHtml(draftPhone)}" oninput="onAuthPhoneInput(this)" placeholder="Enter Phone Number" /></div><div class="pill-field"><input id="authPass" type="password" value="${escapeHtml(draftPass)}" oninput="draftPass=this.value" placeholder="Enter your password" /></div>${authTabMode === "register" ? `<div class="pill-field"><input id="authRef" value="${escapeHtml(savedRef)}" oninput="draftRef=this.value" placeholder="Invite Code (Optional)" /></div>` : ""}<button type="button" class="auth-submit-btn" onclick="${authTabMode === "register" ? "submitPhoneRegister()" : "submitPhoneLogin()"}">${authTabMode === "register" ? "Register (+₹20 Bonus)" : "Login"}</button><div class="auth-terms-line">CAFE66 Specialty Coffee Platform</div></div></div>`;
+      if (!unlocked) {
+        document.getElementById("root").innerHTML = `
+          <div class="lock-screen">
+            <h3 style="margin-top:0;">CAFE66 Admin Login</h3>
+            <p class="muted">Enter admin passcode to manage users, deposits, withdrawals, QRs &amp; products.</p>
+            <label>Passcode</label>
+            <input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')unlockAdmin()" />
+            <div style="margin-top:12px;"><button class="btn" style="width:100%;" onclick="unlockAdmin()">Unlock Admin Panel</button></div>
+          </div>`;
         return;
       }
-      document.body.classList.remove("auth-screen-mode"); document.getElementById("authRoot").innerHTML = ""; document.getElementById("appRoot").style.display = "block"; document.getElementById("bottomNav").style.display = "grid";
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.nav === (activeNav === "records" ? "mine" : activeNav)));
-      document.getElementById("topActions").innerHTML = `<span class="pill">${escapeHtml(u.publicId || "UID")}</span><span class="pill">₹${formatInr(u.walletBalance)}</span><button class="pill" onclick="logoutUser()">Logout</button>`;
-      const view = document.getElementById("mainView"); const nowMs = Date.now();
-      if (activeNav === "home") {
-        const slotLimit = Number((s.categoryProductLimits && s.categoryProductLimits[activeCategory]) || 0);
-        let plans = (state.products || []).filter(p => p.category === activeCategory).filter(p => p.category !== "Daily Specials" || isSpecialVisibleToUser(p, u, nowMs));
-        if (slotLimit > 0) plans = plans.slice(0, slotLimit);
-        const lockInfo = getCategoryLockStatus(activeCategory, u.id);
-        view.innerHTML = `<div class="card hero"><img class="hero-banner-img" src="${s.heroPhotoUrl || FALLBACK_BANNER}" alt="CAFE66 Banner" /><div class="row"><div><div style="font-size:16px;font-weight:800;">Specialty Coffee Harvest</div><div style="font-size:11px;">Daily → VIP → Daily Specials unlock path</div></div><span class="badge b-vip">CAFE66</span></div><div class="grid2" style="margin-top:10px;"><button class="btn secondary" onclick="openRechargeModal()">+ Recharge (4 QRs)</button><button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,0.4);" onclick="openWithdrawModal()">Withdraw</button></div></div><div class="tabs3"><button type="button" class="tab-btn ${activeCategory === "Daily-Product" ? "active" : ""}" onclick="activeCategory='Daily-Product';render()">Daily-Product</button><button type="button" class="tab-btn ${activeCategory === "VIP-Product" ? "active" : ""}" onclick="activeCategory='VIP-Product';render()">VIP-Product</button><button type="button" class="tab-btn ${activeCategory === "Daily Specials" ? "active" : ""}" onclick="activeCategory='Daily Specials';render()">Daily Specials</button></div>${lockInfo.locked ? `<div class="lock-banner">🔒 ${escapeHtml(lockInfo.reason)}</div>` : ""}${plans.map((p, idx) => { const qty = getQty(p.id); const isSpecial = p.category === "Daily Specials"; const leftMs = isSpecial ? Math.max(0, getSpecialExpiryMs(p) - nowMs) : 0; return `<div class="prod-card"><div class="prod-banner-box"><img src="${p.photoUrl || FALLBACK_BANNER}" alt="${escapeHtml(p.name)}" /><div class="prod-banner-shade"></div><span class="prod-slot-badge">#${idx + 1}</span>${isSpecial ? `<span class="prod-timer-tag">Ends in ${formatCountdown(leftMs)}</span>` : ""}<div class="prod-overlay-title">${escapeHtml(p.name)}</div></div><div class="prod-stats-grid2x2"><div class="prod-stat-pill"><span class="prod-stat-lbl">Price</span><span class="prod-stat-num">₹${formatInr(Number(p.price) * qty)}</span></div><div class="prod-stat-pill"><span class="prod-stat-lbl">${isSpecial ? "Cycle income" : "Daily income"}</span><span class="prod-stat-num">₹${formatInr(Number(p.dailyProfit) * qty)}</span></div><div class="prod-stat-pill"><span class="prod-stat-lbl">${isSpecial ? "Hours" : "Days"}</span><span class="prod-stat-num">${isSpecial ? Number(p.hoursTotal || 12) : Number(p.days || 1)}</span></div><div class="prod-stat-pill"><span class="prod-stat-lbl">Total profit</span><span class="prod-stat-num">₹${formatInr(getProductTotalProfit(p, qty))}</span></div></div><div class="prod-qty-strip"><span>Quantity</span><div class="qty-box"><button type="button" class="qty-btn" ${lockInfo.locked ? "disabled" : ""} onclick="stepQty('${p.id}',-1)">-</button><input class="qty-input" value="${qty}" ${lockInfo.locked ? "disabled" : ""} onchange="onQtyInput('${p.id}', this.value)" /><button type="button" class="qty-btn" ${lockInfo.locked ? "disabled" : ""} onclick="stepQty('${p.id}',1)">+</button></div></div><button type="button" class="prod-buy-btn-full" ${lockInfo.locked ? "disabled" : ""} onclick="buyPlan('${p.id}')">${CART_SVG}<span>${lockInfo.locked ? "Locked" : ("Buy now (₹" + formatInr(Number(p.price) * qty) + ")")}</span></button></div>`; }).join("") || `<div class="card"><div class="muted">No active plans in this category.</div></div>`}`;
-      } else if (activeNav === "orders") {
-        const myOrders = (state.orders || []).filter(o => o.userId === u.id);
-        view.innerHTML = `<div class="card"><strong>My Orders (${myOrders.length})</strong></div>` + (myOrders.map(o => { const isH = o.unitType === "hours"; const total = isH ? Number(o.hoursTotal || 1) : Number(o.daysTotal || 1); const done = isH ? Number(o.hoursElapsed || 0) : Number(o.daysElapsed || 0); const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100)); const ready = done >= total; return `<div class="card"><div class="row"><strong>${escapeHtml(o.productName)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : (ready ? "MATURED" : "CYCLING")}</span></div><div class="order-time-grid"><div><div class="muted">Purchased At</div><b>${escapeHtml(formatDateTime(getOrderStartMs(o)))}</b></div><div><div class="muted">Completes At</div><b>${escapeHtml(formatDateTime(getOrderCompletionMs(o)))}</b></div></div><div class="muted" style="margin:5px 0;">Principal ₹${formatInr(o.amount)} • Accrued ₹${formatInr(o.accruedProfit)} • ${done}/${total} ${isH ? "hrs" : "days"}</div><div class="prog-track"><div class="prog-fill" style="width:${pct}%;"></div></div>${!o.claimed ? `<button class="btn full" ${ready ? "" : "disabled"} onclick="claimMaturity('${o.id}')">Claim Maturity Payout (₹${formatInr(Number(o.amount) + Number(o.accruedProfit))})</button>` : ""}</div>`; }).join("") || `<div class="card"><div class="muted">No orders yet.</div></div>`);
-      } else if (activeNav === "team") {
-        const refCode = getUserRefCode(u); const inviteLink = buildUserInviteLink(u); const inviteQrUrl = buildUserInviteQrUrl(u); const invitedUsers = (state.users || []).filter(x => String(x.referredBy || "").toUpperCase() === refCode);
-        view.innerHTML = `<div class="card"><strong>Referral &amp; Team</strong><div class="muted" style="margin-top:4px;">Your Invite Code: <b>${refCode}</b> • Bonus Slab: <b>${s.inviteBonusPercent}%</b></div><div class="ref-link-box"><div class="row"><span class="muted"><b>Your Unique Referral QR</b></span><span class="badge b-uid">${refCode}</span></div><div class="ref-qr-wrap"><img id="userInviteQrImg" crossorigin="anonymous" src="${escapeHtml(inviteQrUrl)}" alt="Referral QR ${refCode}" onerror="this.onerror=null;this.src=buildOfflineQrFallback('${refCode}')" /></div><div class="muted"><b>Your Unique Referral Link</b></div><div class="ref-link-code" id="userRefLinkText">${escapeHtml(inviteLink)}</div><div class="grid2"><button type="button" class="btn" onclick="copyInviteLink(document.getElementById('userRefLinkText').textContent)">Copy Link</button><button type="button" class="btn secondary" onclick="downloadInviteQr('${refCode}')">Download QR</button></div></div><div class="grid2" style="margin-top:8px;"><div class="stat"><div class="stat-label">Invited Members</div><div class="stat-val">${invitedUsers.length}</div></div><div class="stat"><div class="stat-label">Invite Bonus Earned</div><div class="stat-val">₹${formatInr(u.inviteBonusEarned)}</div></div></div></div>`;
-      } else if (activeNav === "records") {
-        const deps = (state.deposits || []).filter(d => d.userId === u.id); const wds = (state.withdrawals || []).filter(w => w.userId === u.id);
-        let list = [...deps.map(d => ({ t: "DEPOSIT", amt: d.amount, st: d.status, sub: `UTR: ${d.utr} • ${d.qrLabel || ""}` })), ...wds.map(w => ({ t: "WITHDRAW", amt: w.amount, st: w.status, sub: `Net ₹${w.netPayout} • ${w.method} (${w.dest})` }))];
-        if (recordFilterTab === "deposits") list = list.filter(x => x.t === "DEPOSIT"); if (recordFilterTab === "withdrawals") list = list.filter(x => x.t === "WITHDRAW"); if (recordStatusFilter !== "ALL") list = list.filter(x => x.st === recordStatusFilter);
-        view.innerHTML = `<div class="card"><div class="row"><strong>Deposit &amp; Withdraw Record</strong><button class="btn secondary" onclick="setNav('mine')">← Back</button></div></div><div class="tabs3"><button type="button" class="tab-btn ${recordFilterTab === "all" ? "active" : ""}" onclick="recordFilterTab='all';render()">All</button><button type="button" class="tab-btn ${recordFilterTab === "deposits" ? "active" : ""}" onclick="recordFilterTab='deposits';render()">Deposits</button><button type="button" class="tab-btn ${recordFilterTab === "withdrawals" ? "active" : ""}" onclick="recordFilterTab='withdrawals';render()">Withdraw</button></div><div class="tabs4">${["ALL", "PENDING", "APPROVED", "REJECTED"].map(st => `<button type="button" class="tab-btn ${recordStatusFilter === st ? "active" : ""}" onclick="recordStatusFilter='${st}';render()">${st}</button>`).join("")}</div><div class="card">${list.map(x => `<div class="saved-item-box"><div class="row"><b>${x.t} • ₹${formatInr(x.amt)}</b><span class="badge ${x.st === "APPROVED" ? "b-ok" : (x.st === "REJECTED" ? "b-bad" : "b-warn")}">${x.st}</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join("") || `<div class="muted">No records found.</div>`}</div>`;
+
+      captureFormDrafts();
+      if (!state) state = loadState();
+      const s = Object.assign(defaultState().settings, state.settings || {});
+      const limits = Object.assign({ "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }, s.categoryProductLimits || {});
+      if (!formDrafts.sharedProductPhoto && s.sharedProductPhotoUrl) formDrafts.sharedProductPhoto = s.sharedProductPhotoUrl;
+      const qrs = normalizeFourQrs(state.qrGateways);
+      if (!Array.isArray(formDrafts.qrs)) formDrafts.qrs = qrs.map(x => Object.assign({}, x));
+      if (!formDrafts.settings) formDrafts.settings = { heroPhotoUrl: s.heroPhotoUrl || "", inviteBonusPercent: s.inviteBonusPercent || 12, maintenanceMessage: s.maintenanceMessage || "" };
+
+      const users = state.users || [];
+      const deposits = state.deposits || [];
+      const withdrawals = state.withdrawals || [];
+      const products = state.products || [];
+
+      let bodyHtml = "";
+      if (activeTab === "overview") {
+        bodyHtml = `
+          <div class="grid3">
+            <div class="card"><div class="muted">Total Users</div><div style="font-size:22px;font-weight:800;">${users.length}</div></div>
+            <div class="card"><div class="muted">Total Products</div><div style="font-size:22px;font-weight:800;">${products.length}</div></div>
+            <div class="card"><div class="muted">Pending Deposits</div><div style="font-size:22px;font-weight:800;">${deposits.filter(d => d.status === "PENDING").length}</div></div>
+          </div>`;
+      } else if (activeTab === "users") {
+        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Users (${users.length})</h3>${users.map(u => {
+          const passDraft = formDrafts.userPass[u.id] !== undefined ? formDrafts.userPass[u.id] : "";
+          const bonusDraft = formDrafts.userBonus[u.id] !== undefined ? formDrafts.userBonus[u.id] : "";
+          return `
+          <div class="item-box">
+            <div class="row">
+              <div>
+                <b>${escapeHtml(u.publicId || u.id)} • +91 ${escapeHtml(u.phone)}</b>
+                <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED / FROZEN" : "ACTIVE"}</span>
+              </div>
+              <span class="badge b-ok">₹${formatInr(u.walletBalance)}</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")} • Bonus Earned: ₹${formatInr(u.inviteBonusEarned || 0)}</div>
+            <div class="user-ctrl-grid">
+              <div>
+                <label>Change User Password</label>
+                <div class="row">
+                  <input id="upass_${u.id}" type="text" value="${escapeHtml(passDraft)}" oninput="formDrafts.userPass['${u.id}']=this.value" placeholder="New password (3+ chars)" style="flex:1;min-width:140px;" />
+                  <button type="button" class="btn secondary" onclick="changeUserPassword('${u.id}')">Change Password</button>
+                </div>
+              </div>
+              <div>
+                <label>Give Bonus (₹)</label>
+                <div class="row">
+                  <input id="ubonus_${u.id}" type="number" min="1" value="${escapeHtml(bonusDraft)}" oninput="formDrafts.userBonus['${u.id}']=this.value" placeholder="Bonus amount (e.g. 50)" style="flex:1;min-width:120px;" />
+                  <button type="button" class="btn" onclick="giveUserBonus('${u.id}')">Give Bonus</button>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn secondary" onclick="toggleFreezeUser('${u.id}')">${u.frozen ? "Unban User" : "Ban User"}</button>
+              <button type="button" class="btn danger" onclick="deleteUser('${u.id}')">Delete User</button>
+            </div>
+          </div>`;
+        }).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
+      } else if (activeTab === "deposits") {
+        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Deposits (${deposits.length})</h3>${deposits.length ? `<button type="button" class="btn danger" onclick="clearDepositHistory()">Clear All Deposits</button>` : ""}</div>${deposits.map(d => `
+          <div class="item-box">
+            <div class="row"><b>₹${formatInr(d.amount)} • UTR: ${escapeHtml(d.utr)}</b><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
+            <div class="muted">User: ${escapeHtml(d.userId)} • Sender: ${escapeHtml(d.senderName)} • ${escapeHtml(d.qrLabel || "")}</div>
+            ${d.screenshot ? `<img class="qr-preview" src="${escapeHtml(d.screenshot)}" alt="Receipt" />` : ""}
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              ${d.status === "PENDING" ? `<button type="button" class="btn" onclick="approveDeposit('${d.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectDeposit('${d.id}')">Reject</button>` : ""}
+              <button type="button" class="btn ghost" onclick="deleteDeposit('${d.id}')">Delete Entry</button>
+            </div>
+          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No deposits found.</div>`}</div>`;
+      } else if (activeTab === "withdrawals") {
+        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Withdrawals (${withdrawals.length})</h3>${withdrawals.length ? `<button type="button" class="btn danger" onclick="clearWithdrawalHistory()">Clear All Withdrawals</button>` : ""}</div>${withdrawals.map(w => `
+          <div class="item-box">
+            <div class="row"><b>₹${formatInr(w.amount)} (Net ₹${formatInr(w.netPayout)})</b><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
+            <div class="muted">${escapeHtml(w.method)} • ${escapeHtml(w.dest)}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              ${w.status === "PENDING" ? `<button type="button" class="btn" onclick="approveWithdrawal('${w.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectWithdrawal('${w.id}')">Reject &amp; Refund</button>` : ""}
+              <button type="button" class="btn ghost" onclick="deleteWithdrawal('${w.id}')">Delete Entry</button>
+            </div>
+          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No withdrawals found.</div>`}</div>`;
+      } else if (activeTab === "qrs") {
+        bodyHtml = `
+          <div class="card">
+            <div class="row"><h3 style="margin:0;">Manage 4 Recharge QR Gateways</h3><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
+            <div class="grid2" style="margin-top:10px;">
+              ${formDrafts.qrs.map((q, idx) => `
+                <div class="item-box">
+                  <div class="row"><b>${escapeHtml(q.id.toUpperCase())}</b><label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input id="qrActive_${idx}" type="checkbox" ${q.active ? "checked" : ""} onchange="formDrafts.qrs[${idx}].active=this.checked" style="width:auto;" /> Active</label></div>
+                  <label>Label</label><input id="qrLabel_${idx}" value="${escapeHtml(q.label)}" oninput="formDrafts.qrs[${idx}].label=this.value" />
+                  <label>UPI ID</label><input id="qrUpi_${idx}" value="${escapeHtml(q.upiId)}" oninput="formDrafts.qrs[${idx}].upiId=this.value" />
+                  <label>Holder Name</label><input id="qrHolder_${idx}" value="${escapeHtml(q.holder)}" oninput="formDrafts.qrs[${idx}].holder=this.value" />
+                  <label>QR Photo URL / Data</label><input id="qrPhoto_${idx}" value="${escapeHtml(q.qrPhotoUrl)}" oninput="formDrafts.qrs[${idx}].qrPhotoUrl=this.value" />
+                  <label>Upload QR Image</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.qrs[${idx}].qrPhotoUrl = url; const inp = document.getElementById('qrPhoto_${idx}'); if (inp) inp.value = url; })" />
+                  <label>Note</label><input id="qrNote_${idx}" value="${escapeHtml(q.note)}" oninput="formDrafts.qrs[${idx}].note=this.value" />
+                  ${q.qrPhotoUrl ? `<img class="qr-preview" src="${escapeHtml(q.qrPhotoUrl)}" alt="QR Preview" />` : ""}
+                </div>
+              `).join("")}
+            </div>
+            <div style="margin-top:12px;"><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
+          </div>`;
+      } else if (activeTab === "settings") {
+        bodyHtml = `
+          <div class="card">
+            <h3 style="margin-top:0;">Platform Settings</h3>
+            <label>Hero / Banner Photo URL</label>
+            <input id="setHeroPhoto" value="${escapeHtml(formDrafts.settings.heroPhotoUrl)}" oninput="formDrafts.settings.heroPhotoUrl=this.value" placeholder="https://..." />
+            <label>Upload Hero / Banner Photo</label>
+            <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.settings.heroPhotoUrl = url; const inp = document.getElementById('setHeroPhoto'); if (inp) inp.value = url; })" />
+            <label>Invite Bonus % (10–15)</label>
+            <input id="setInviteBonus" type="number" min="10" max="15" value="${escapeHtml(formDrafts.settings.inviteBonusPercent)}" oninput="formDrafts.settings.inviteBonusPercent=this.value" />
+            <label>Maintenance Message</label>
+            <input id="setMaintMsg" value="${escapeHtml(formDrafts.settings.maintenanceMessage)}" oninput="formDrafts.settings.maintenanceMessage=this.value" />
+            <div style="margin-top:12px;"><button type="button" class="btn" onclick="savePlatformSettings()">Save Settings</button></div>
+          </div>`;
       } else {
-        const refCode = getUserRefCode(u); const approvedRecharge = (state.deposits || []).filter(d => d.userId === u.id && d.status === "APPROVED").reduce((sum, d) => sum + Number(d.amount || 0), 0); const totalIncome = +((state.orders || []).filter(o => o.userId === u.id).reduce((sum, o) => sum + Number(o.accruedProfit || 0), 0) + Number(u.inviteBonusEarned || 0)).toFixed(2);
-        view.innerHTML = `<div class="mine-hero"><img class="mine-hero-bg" src="${s.heroPhotoUrl || FALLBACK_BANNER}" alt="CAFE66" /><div class="mine-hero-inner"><div class="mine-profile-top"><div class="mine-logo-square"><span>CAFE66</span><span style="font-size:7.5px;opacity:0.85;">ROAST</span></div><div><div class="mine-id-line">ID : ${escapeHtml(maskPhoneDisplay(u.phone))}</div><div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;"><span class="mine-ref-chip" onclick="copyInviteLink('${refCode}')">${escapeHtml(refCode)}</span><span class="badge b-uid" style="background:rgba(255,255,255,0.2);color:#fff;">${escapeHtml(u.publicId || "")}</span></div></div></div><div class="mine-3stats"><div class="mine-3stat-item" onclick="openWithdrawModal()"><div class="mine-3stat-val">₹${formatInr(u.walletBalance)}</div><div class="mine-3stat-lbl">Balance</div></div><div class="mine-3stat-item" onclick="openRechargeModal()"><div class="mine-3stat-val">₹${formatInr(approvedRecharge)}</div><div class="mine-3stat-lbl">Recharge</div></div><div class="mine-3stat-item" onclick="openIncomeDetailsModal()"><div class="mine-3stat-val">₹${formatInr(totalIncome)}</div><div class="mine-3stat-lbl">Total income</div></div></div></div></div><div class="mine-menu-grid2"><div class="mine-tile" onclick="openMessagesModal()"><div class="mine-tile-ico">💬</div><div class="mine-tile-lbl">Messages</div></div><div class="mine-tile" onclick="openPersonalInfoModal()"><div class="mine-tile-ico">🪪</div><div class="mine-tile-lbl">Personal<br/>information</div></div><div class="mine-tile" onclick="setNav('orders')"><div class="mine-tile-ico">🧺</div><div class="mine-tile-lbl">Devices</div></div><div class="mine-tile" onclick="openIncomeDetailsModal()"><div class="mine-tile-ico">💰</div><div class="mine-tile-lbl">Income<br/>details</div></div><div class="mine-tile" onclick="openWithdrawalDetailsModal()"><div class="mine-tile-ico">💳</div><div class="mine-tile-lbl">Withdrawal<br/>details</div></div><div class="mine-tile" onclick="openAboutUsModal()"><div class="mine-tile-ico">🏢</div><div class="mine-tile-lbl">About us</div></div><div class="mine-tile" onclick="setNav('records')"><div class="mine-tile-ico">📄</div><div class="mine-tile-lbl">Records</div></div><div class="mine-tile" onclick="logoutUser()"><div class="mine-tile-ico">➔</div><div class="mine-tile-lbl">Logout</div></div></div>`;
+        const dailyPlans = products.filter(p => p.category === "Daily-Product");
+        const vipPlans = products.filter(p => p.category === "VIP-Product");
+        const specialPlans = products.filter(p => p.category === "Daily Specials");
+        const dLimVal = formDrafts.limits["Daily-Product"] !== null ? formDrafts.limits["Daily-Product"] : limits["Daily-Product"];
+        const vLimVal = formDrafts.limits["VIP-Product"] !== null ? formDrafts.limits["VIP-Product"] : limits["VIP-Product"];
+        const sLimVal = formDrafts.limits["Daily Specials"] !== null ? formDrafts.limits["Daily Specials"] : limits["Daily Specials"];
+
+        bodyHtml = `
+          <div class="card">
+            <div class="row">
+              <div>
+                <h3 style="margin:0;">Shared Product Photo (1 Photo → All Products)</h3>
+                <div class="muted">Ek photo select karein—sabhi existing aur naye products par wahi photo lag jaayegi.</div>
+              </div>
+              <button type="button" class="btn" onclick="applySharedPhotoToAllProducts()">Apply to All Products (${products.length})</button>
+            </div>
+            <div class="grid2" style="margin-top:8px;">
+              <div>
+                <label>Upload 1 Photo (Auto-Compressed)</label>
+                <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.sharedProductPhoto = url; state.settings.sharedProductPhotoUrl = url; const inp = document.getElementById('sharedProdPhoto'); if (inp) inp.value = url; })" />
+              </div>
+              <div>
+                <label>Or Photo URL</label>
+                <input id="sharedProdPhoto" value="${escapeHtml(formDrafts.sharedProductPhoto)}" oninput="formDrafts.sharedProductPhoto=this.value;state.settings.sharedProductPhotoUrl=this.value" placeholder="https://..." />
+              </div>
+            </div>
+            ${formDrafts.sharedProductPhoto ? `<img class="qr-preview" src="${escapeHtml(formDrafts.sharedProductPhoto)}" alt="Shared Product Photo" />` : ""}
+          </div>
+
+          <div class="grid3">
+            <div class="card">
+              <h3 style="margin-top:0;">Add Daily-Product</h3>
+              <label>Plan Name</label><input id="dName" value="${escapeHtml(formDrafts.daily.name)}" oninput="formDrafts.daily.name=this.value" placeholder="Morning Roast Daily" />
+              <label>Price (₹)</label><input id="dPrice" type="number" value="${escapeHtml(formDrafts.daily.price)}" oninput="formDrafts.daily.price=this.value" placeholder="800" />
+              <label>Daily Profit (₹)</label><input id="dProfit" type="number" value="${escapeHtml(formDrafts.daily.profit)}" oninput="formDrafts.daily.profit=this.value" placeholder="120" />
+              <label>Days</label><input id="dDays" type="number" value="${escapeHtml(formDrafts.daily.days)}" oninput="formDrafts.daily.days=this.value" placeholder="10" />
+              <label>Custom Photo URL (Optional)</label><input id="dPhoto" value="${escapeHtml(formDrafts.daily.photoUrl)}" oninput="formDrafts.daily.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.daily.photoUrl = url; const inp = document.getElementById('dPhoto'); if (inp) inp.value = url; })" />
+              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addDailyProduct()">Add Daily Plan</button></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">Add VIP-Product</h3>
+              <label>Plan Name</label><input id="vName" value="${escapeHtml(formDrafts.vip.name)}" oninput="formDrafts.vip.name=this.value" placeholder="Estate Reserve VIP" />
+              <label>Price (₹)</label><input id="vPrice" type="number" value="${escapeHtml(formDrafts.vip.price)}" oninput="formDrafts.vip.price=this.value" placeholder="3000" />
+              <label>Daily Profit (₹)</label><input id="vProfit" type="number" value="${escapeHtml(formDrafts.vip.profit)}" oninput="formDrafts.vip.profit=this.value" placeholder="450" />
+              <label>Days</label><input id="vDays" type="number" value="${escapeHtml(formDrafts.vip.days)}" oninput="formDrafts.vip.days=this.value" placeholder="15" />
+              <label>Custom Photo URL (Optional)</label><input id="vPhoto" value="${escapeHtml(formDrafts.vip.photoUrl)}" oninput="formDrafts.vip.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.vip.photoUrl = url; const inp = document.getElementById('vPhoto'); if (inp) inp.value = url; })" />
+              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addVipProduct()">Add VIP Plan</button></div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">Add Daily Specials</h3>
+              <label>Plan Name</label><input id="sName" value="${escapeHtml(formDrafts.special.name)}" oninput="formDrafts.special.name=this.value" placeholder="Flash Drop" />
+              <label>Price (₹)</label><input id="sPrice" type="number" value="${escapeHtml(formDrafts.special.price)}" oninput="formDrafts.special.price=this.value" placeholder="600" />
+              <label>Cycle Profit (₹)</label><input id="sProfit" type="number" value="${escapeHtml(formDrafts.special.profit)}" oninput="formDrafts.special.profit=this.value" placeholder="140" />
+              <label>Cycle Hrs</label><input id="sHoursTotal" type="number" value="${escapeHtml(formDrafts.special.hoursTotal)}" oninput="formDrafts.special.hoursTotal=this.value" placeholder="12" />
+              <label>Window Hrs</label><input id="sDurationHrs" type="number" value="${escapeHtml(formDrafts.special.durationHours)}" oninput="formDrafts.special.durationHours=this.value" placeholder="2" />
+              <label>Custom Photo URL (Optional)</label><input id="sPhoto" value="${escapeHtml(formDrafts.special.photoUrl)}" oninput="formDrafts.special.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.special.photoUrl = url; const inp = document.getElementById('sPhoto'); if (inp) inp.value = url; })" />
+              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addSpecialProduct()">Add Special</button></div>
+            </div>
+          </div>
+
+          <div class="grid3">
+            <div class="card">
+              <strong>Daily-Product (${dailyPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily-Product"] || "Unlimited"}</b></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 0)">Unlimited</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 3)">Keep 3</button>
+              </div>
+              <div class="row">
+                <input id="lim_Daily-Product" type="number" min="0" value="${escapeHtml(dLimVal)}" oninput="formDrafts.limits['Daily-Product']=this.value" style="width:90px;" />
+                <button type="button" class="btn" onclick="setCategoryLimit('Daily-Product', document.getElementById('lim_Daily-Product').value)">Set</button>
+              </div>
+              <div style="margin-top:10px;">${dailyPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+            </div>
+
+            <div class="card">
+              <strong>VIP-Product (${vipPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["VIP-Product"] || "Unlimited"}</b></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 0)">Unlimited</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 3)">Keep 3</button>
+              </div>
+              <div class="row">
+                <input id="lim_VIP-Product" type="number" min="0" value="${escapeHtml(vLimVal)}" oninput="formDrafts.limits['VIP-Product']=this.value" style="width:90px;" />
+                <button type="button" class="btn" onclick="setCategoryLimit('VIP-Product', document.getElementById('lim_VIP-Product').value)">Set</button>
+              </div>
+              <div style="margin-top:10px;">${vipPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+            </div>
+
+            <div class="card">
+              <strong>Daily Specials (${specialPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily Specials"] || "Unlimited"}</b></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 0)">Unlimited</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 3)">Keep 3</button>
+              </div>
+              <div class="row">
+                <input id="lim_Daily Specials" type="number" min="0" value="${escapeHtml(sLimVal)}" oninput="formDrafts.limits['Daily Specials']=this.value" style="width:90px;" />
+                <button type="button" class="btn" onclick="setCategoryLimit('Daily Specials', document.getElementById('lim_Daily Specials').value)">Set</button>
+              </div>
+              <div style="margin-top:10px;">${specialPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/cycle • ${p.hoursTotal || 12}h</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+            </div>
+          </div>`;
       }
+
+      document.getElementById("root").innerHTML = `
+        <div class="wrap">
+          <div class="topbar">
+            <div>
+              <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
+              <div style="font-size:12px;opacity:0.85;">Shared Product Photo • Unlimited Products • Password Reset • Bonus • Ban/Delete • 4 QRs</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
+              <button type="button" class="btn secondary" onclick="toggleSiteLock()">${s.siteActive ? "Lock" : "Unlock"}</button>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button type="button" class="tab-btn ${activeTab === "overview" ? "active" : ""}" onclick="captureFormDrafts();activeTab='overview';render()">Overview</button>
+            <button type="button" class="tab-btn ${activeTab === "users" ? "active" : ""}" onclick="captureFormDrafts();activeTab='users';render()">Users (${users.length})</button>
+            <button type="button" class="tab-btn ${activeTab === "deposits" ? "active" : ""}" onclick="captureFormDrafts();activeTab='deposits';render()">Deposits (${deposits.filter(d => d.status === "PENDING").length})</button>
+            <button type="button" class="tab-btn ${activeTab === "withdrawals" ? "active" : ""}" onclick="captureFormDrafts();activeTab='withdrawals';render()">Withdrawals (${withdrawals.filter(w => w.status === "PENDING").length})</button>
+            <button type="button" class="tab-btn ${activeTab === "products" ? "active" : ""}" onclick="captureFormDrafts();activeTab='products';render()">Products (Unlimited)</button>
+            <button type="button" class="tab-btn ${activeTab === "qrs" ? "active" : ""}" onclick="captureFormDrafts();activeTab='qrs';render()">QR Gateways (4)</button>
+            <button type="button" class="tab-btn ${activeTab === "settings" ? "active" : ""}" onclick="captureFormDrafts();activeTab='settings';render()">Settings</button>
+          </div>
+
+          ${bodyHtml}
+        </div>`;
     }
-    (function init() {
-      try { const refParam = new URLSearchParams(location.search).get("ref"); if (refParam && refParam.trim()) localStorage.setItem(REF_CAPTURE_KEY, refParam.trim().toUpperCase()); } catch (_) {}
-      state = loadState(); render(); syncBackendPull();
-      setInterval(() => { const cur = loadState(); if (syncOrderCycles(cur)) { cur.stateSig = computeSig(cur); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cur)); } catch (_) {} state = cur; if (!isUserTypingAuth()) render(); syncBackendPush(); } }, 1000);
-      setInterval(syncBackendPull, 5000);
-    })();
+
+    state = loadState();
+    render();
+    syncBackendPull(true);
+    setInterval(() => { syncBackendPull(false); }, 6000);
   </script>
 </body>
 </html>
