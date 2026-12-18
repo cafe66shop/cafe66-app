@@ -285,6 +285,7 @@
           const merged = Object.assign(defaultState(), data.appState);
           merged.sessionUserId = (browserSid && (merged.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
           merged.settings = normalizeSettings(merged.settings); merged.qrGateways = normalizeFourQrs(merged.qrGateways);
+          if (!Array.isArray(merged.products) || !merged.products.length) merged.products = DEFAULT_PRODUCTS;
           ensureUserPublicIds(merged.users || []); syncOrderCycles(merged); merged.stateSig = computeSig(merged); state = merged;
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           if (data.termsConsents) try { localStorage.setItem(TERMS_CONSENT_KEY, JSON.stringify(data.termsConsents)); } catch (_) {}
