@@ -37,7 +37,7 @@
     .item-box { border: 1px solid var(--line); background: #fbf7f3; border-radius: 12px; padding: 10px; margin-top: 8px; }
     .user-ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     @media (max-width: 700px) { .user-ctrl-grid { grid-template-columns: 1fr; } }
-    .qr-preview { max-width: 130px; max-height: 130px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; }
+    .qr-preview { max-width: 140px; max-height: 140px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; object-fit: cover; }
     .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; z-index: 99; display: none; }
     .lock-screen { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 10px 26px rgba(36, 19, 9, 0.1); }
   </style>
@@ -63,8 +63,10 @@
     let unlocked = sessionStorage.getItem("cafe66_admin_auth") === "1";
     let activeTab = "products";
     let state = null;
+    let lastPushAtMs = 0;
 
     const formDrafts = {
+      sharedProductPhoto: "",
       daily: { name: "", price: "", profit: "", days: "", photoUrl: "" },
       vip: { name: "", price: "", profit: "", days: "", photoUrl: "" },
       special: { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" },
@@ -130,6 +132,7 @@
           lockReason: "",
           maintenanceMessage: "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
           heroPhotoUrl: "",
+          sharedProductPhotoUrl: "",
           inviteBonusPercent: 12,
           categoryProductLimits: { "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }
         },
@@ -171,13 +174,18 @@
     }
 
     async function syncBackendPush() {
+      lastPushAtMs = Date.now();
       try {
-        await fetch("/api/state", {
+        const sharedState = Object.assign({}, state, { sessionUserId: null });
+        const res = await fetch("/api/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ appState: state, termsConsents: getTermsStore() })
+          body: JSON.stringify({ appState: sharedState, termsConsents: getTermsStore() })
         });
-      } catch (_) {}
+        if (!res.ok) showToast("Backend sync error (" + res.status + ").");
+      } catch (_) {
+        showToast("Network sync failed.");
+      }
     }
 
     function isUserEditingField() {
@@ -192,6 +200,8 @@
         const el = document.getElementById(id);
         if (el) fn(el);
       };
+      setIfExists("sharedProdPhoto", el => { formDrafts.sharedProductPhoto = el.value; });
+
       setIfExists("dName", el => { formDrafts.daily.name = el.value; });
       setIfExists("dPrice", el => { formDrafts.daily.price = el.value; });
       setIfExists("dProfit", el => { formDrafts.daily.profit = el.value; });
@@ -240,6 +250,7 @@
 
     async function syncBackendPull(forceRender = false) {
       if (!unlocked) return;
+      if (!forceRender && (Date.now() - lastPushAtMs) < 4000) return;
       try {
         const res = await fetch("/api/state", { cache: "no-store" });
         if (!res.ok) return;
@@ -266,15 +277,41 @@
       if (msg) showToast(msg);
     }
 
+    function compressImageToDataUrl(file, maxW, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round((img.width || maxW) * scale));
+          c.height = Math.max(1, Math.round((img.height || maxW) * scale));
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => cb(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function handlePhotoFile(input, onLoaded) {
       const f = input.files && input.files[0];
       if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        onLoaded(reader.result);
-        showToast("Image attached!");
-      };
-      reader.readAsDataURL(f);
+      compressImageToDataUrl(f, 800, 0.78, dataUrl => {
+        onLoaded(dataUrl);
+        showToast("Photo compressed & attached!");
+      });
+    }
+
+    function applySharedPhotoToAllProducts() {
+      captureFormDrafts();
+      const photoUrl = (formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
+      if (!photoUrl) return showToast("Pehle 1 photo upload ya URL enter karein.");
+      state.settings.sharedProductPhotoUrl = photoUrl;
+      state.products = (state.products || []).map(p => Object.assign({}, p, { photoUrl }));
+      saveAdminState(`Same photo applied to all ${state.products.length} products!`);
     }
 
     function deleteDeposit(id) {
@@ -317,7 +354,7 @@
       const u = (state.users || []).find(x => x.id === userId);
       if (!u) return;
       const bonusAmt = Number(formDrafts.userBonus[userId] || 0);
-      if (!Number.isFinite(bonusAmt) || bonusAmt <= 0) return showToast("Enter valid bonus amount (greater than 0).");
+      if (!Number.isFinite(bonusAmt) || bonusAmt <= 0) return showToast("Enter valid bonus amount.");
       u.walletBalance = +(Number(u.walletBalance || 0) + bonusAmt).toFixed(2);
       u.inviteBonusEarned = +(Number(u.inviteBonusEarned || 0) + bonusAmt).toFixed(2);
       formDrafts.userBonus[userId] = "";
@@ -353,12 +390,12 @@
       const price = Number(formDrafts.daily.price || 0);
       const dailyProfit = Number(formDrafts.daily.profit || 0);
       const days = Math.max(1, parseInt(formDrafts.daily.days || "1", 10) || 1);
-      const photoUrl = (formDrafts.daily.photoUrl || "").trim();
+      const photoUrl = (formDrafts.daily.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Plan Name, Price & Daily Profit.");
       state.products = state.products || [];
-      state.products.unshift({ id: "p-d-" + Date.now(), category: "Daily-Product", name, price, dailyProfit, days, badge: "Daily Plan", photoUrl, createdAt: new Date().toISOString() });
+      state.products.unshift({ id: "p-d-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily-Product", name, price, dailyProfit, days, badge: "Daily Plan", photoUrl, createdAt: new Date().toISOString() });
       formDrafts.daily = { name: "", price: "", profit: "", days: "", photoUrl: "" };
-      saveAdminState("Daily plan added!");
+      saveAdminState("Daily plan added (unlimited enabled)!");
     }
 
     function addVipProduct() {
@@ -367,12 +404,12 @@
       const price = Number(formDrafts.vip.price || 0);
       const dailyProfit = Number(formDrafts.vip.profit || 0);
       const days = Math.max(1, parseInt(formDrafts.vip.days || "1", 10) || 1);
-      const photoUrl = (formDrafts.vip.photoUrl || "").trim();
+      const photoUrl = (formDrafts.vip.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid VIP Plan Name, Price & Daily Profit.");
       state.products = state.products || [];
-      state.products.unshift({ id: "p-v-" + Date.now(), category: "VIP-Product", name, price, dailyProfit, days, badge: "VIP Plan", photoUrl, createdAt: new Date().toISOString() });
+      state.products.unshift({ id: "p-v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "VIP-Product", name, price, dailyProfit, days, badge: "VIP Plan", photoUrl, createdAt: new Date().toISOString() });
       formDrafts.vip = { name: "", price: "", profit: "", days: "", photoUrl: "" };
-      saveAdminState("VIP plan added!");
+      saveAdminState("VIP plan added (unlimited enabled)!");
     }
 
     function addSpecialProduct() {
@@ -382,12 +419,12 @@
       const dailyProfit = Number(formDrafts.special.profit || 0);
       const hoursTotal = Math.max(1, parseInt(formDrafts.special.hoursTotal || "12", 10) || 12);
       const durationHours = Math.max(1, parseInt(formDrafts.special.durationHours || "2", 10) || 2);
-      const photoUrl = (formDrafts.special.photoUrl || "").trim();
+      const photoUrl = (formDrafts.special.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
       if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Special Name, Price & Cycle Profit.");
       state.products = state.products || [];
-      state.products.unshift({ id: "p-s-" + Date.now(), category: "Daily Specials", name, price, dailyProfit, hoursTotal, badge: "Flash Special", photoUrl, allowedPhones: [], durationValue: durationHours, durationUnit: "hours", activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS, createdAt: new Date().toISOString() });
+      state.products.unshift({ id: "p-s-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily Specials", name, price, dailyProfit, hoursTotal, badge: "Flash Special", photoUrl, allowedPhones: [], durationValue: durationHours, durationUnit: "hours", activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS, createdAt: new Date().toISOString() });
       formDrafts.special = { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" };
-      saveAdminState("Daily special added!");
+      saveAdminState("Daily special added (unlimited enabled)!");
     }
 
     function deleteProduct(productId) {
@@ -493,6 +530,7 @@
       if (!state) state = loadState();
       const s = Object.assign(defaultState().settings, state.settings || {});
       const limits = Object.assign({ "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }, s.categoryProductLimits || {});
+      if (!formDrafts.sharedProductPhoto && s.sharedProductPhotoUrl) formDrafts.sharedProductPhoto = s.sharedProductPhotoUrl;
       const qrs = normalizeFourQrs(state.qrGateways);
       if (!Array.isArray(formDrafts.qrs)) formDrafts.qrs = qrs.map(x => Object.assign({}, x));
       if (!formDrafts.settings) formDrafts.settings = { heroPhotoUrl: s.heroPhotoUrl || "", inviteBonusPercent: s.inviteBonusPercent || 12, maintenanceMessage: s.maintenanceMessage || "" };
@@ -524,7 +562,6 @@
               <span class="badge b-ok">₹${formatInr(u.walletBalance)}</span>
             </div>
             <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")} • Bonus Earned: ₹${formatInr(u.inviteBonusEarned || 0)}</div>
-
             <div class="user-ctrl-grid">
               <div>
                 <label>Change User Password</label>
@@ -541,7 +578,6 @@
                 </div>
               </div>
             </div>
-
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn secondary" onclick="toggleFreezeUser('${u.id}')">${u.frozen ? "Unban User" : "Ban User"}</button>
               <button type="button" class="btn danger" onclick="deleteUser('${u.id}')">Delete User</button>
@@ -573,23 +609,16 @@
         bodyHtml = `
           <div class="card">
             <div class="row"><h3 style="margin:0;">Manage 4 Recharge QR Gateways</h3><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
-            <div class="muted" style="margin-top:4px;">Upload QR image or enter UPI ID for each QR slot shown in user Recharge modal.</div>
             <div class="grid2" style="margin-top:10px;">
               ${formDrafts.qrs.map((q, idx) => `
                 <div class="item-box">
                   <div class="row"><b>${escapeHtml(q.id.toUpperCase())}</b><label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input id="qrActive_${idx}" type="checkbox" ${q.active ? "checked" : ""} onchange="formDrafts.qrs[${idx}].active=this.checked" style="width:auto;" /> Active</label></div>
-                  <label>Label</label>
-                  <input id="qrLabel_${idx}" value="${escapeHtml(q.label)}" oninput="formDrafts.qrs[${idx}].label=this.value" />
-                  <label>UPI ID</label>
-                  <input id="qrUpi_${idx}" value="${escapeHtml(q.upiId)}" oninput="formDrafts.qrs[${idx}].upiId=this.value" />
-                  <label>Holder Name</label>
-                  <input id="qrHolder_${idx}" value="${escapeHtml(q.holder)}" oninput="formDrafts.qrs[${idx}].holder=this.value" />
-                  <label>QR Photo URL / Data</label>
-                  <input id="qrPhoto_${idx}" value="${escapeHtml(q.qrPhotoUrl)}" oninput="formDrafts.qrs[${idx}].qrPhotoUrl=this.value" placeholder="https://... or upload below" />
-                  <label>Upload QR Image</label>
-                  <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.qrs[${idx}].qrPhotoUrl = url; const inp = document.getElementById('qrPhoto_${idx}'); if (inp) inp.value = url; })" />
-                  <label>Note</label>
-                  <input id="qrNote_${idx}" value="${escapeHtml(q.note)}" oninput="formDrafts.qrs[${idx}].note=this.value" />
+                  <label>Label</label><input id="qrLabel_${idx}" value="${escapeHtml(q.label)}" oninput="formDrafts.qrs[${idx}].label=this.value" />
+                  <label>UPI ID</label><input id="qrUpi_${idx}" value="${escapeHtml(q.upiId)}" oninput="formDrafts.qrs[${idx}].upiId=this.value" />
+                  <label>Holder Name</label><input id="qrHolder_${idx}" value="${escapeHtml(q.holder)}" oninput="formDrafts.qrs[${idx}].holder=this.value" />
+                  <label>QR Photo URL / Data</label><input id="qrPhoto_${idx}" value="${escapeHtml(q.qrPhotoUrl)}" oninput="formDrafts.qrs[${idx}].qrPhotoUrl=this.value" />
+                  <label>Upload QR Image</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.qrs[${idx}].qrPhotoUrl = url; const inp = document.getElementById('qrPhoto_${idx}'); if (inp) inp.value = url; })" />
+                  <label>Note</label><input id="qrNote_${idx}" value="${escapeHtml(q.note)}" oninput="formDrafts.qrs[${idx}].note=this.value" />
                   ${q.qrPhotoUrl ? `<img class="qr-preview" src="${escapeHtml(q.qrPhotoUrl)}" alt="QR Preview" />` : ""}
                 </div>
               `).join("")}
@@ -619,105 +648,104 @@
         const sLimVal = formDrafts.limits["Daily Specials"] !== null ? formDrafts.limits["Daily Specials"] : limits["Daily Specials"];
 
         bodyHtml = `
+          <div class="card">
+            <div class="row">
+              <div>
+                <h3 style="margin:0;">Shared Product Photo (1 Photo → All Products)</h3>
+                <div class="muted">Ek photo select karein—sabhi existing aur naye products par wahi photo lag jaayegi.</div>
+              </div>
+              <button type="button" class="btn" onclick="applySharedPhotoToAllProducts()">Apply to All Products (${products.length})</button>
+            </div>
+            <div class="grid2" style="margin-top:8px;">
+              <div>
+                <label>Upload 1 Photo (Auto-Compressed)</label>
+                <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.sharedProductPhoto = url; state.settings.sharedProductPhotoUrl = url; const inp = document.getElementById('sharedProdPhoto'); if (inp) inp.value = url; })" />
+              </div>
+              <div>
+                <label>Or Photo URL</label>
+                <input id="sharedProdPhoto" value="${escapeHtml(formDrafts.sharedProductPhoto)}" oninput="formDrafts.sharedProductPhoto=this.value;state.settings.sharedProductPhotoUrl=this.value" placeholder="https://..." />
+              </div>
+            </div>
+            ${formDrafts.sharedProductPhoto ? `<img class="qr-preview" src="${escapeHtml(formDrafts.sharedProductPhoto)}" alt="Shared Product Photo" />` : ""}
+          </div>
+
           <div class="grid3">
             <div class="card">
               <h3 style="margin-top:0;">Add Daily-Product</h3>
-              <label>Plan Name</label>
-              <input id="dName" value="${escapeHtml(formDrafts.daily.name)}" oninput="formDrafts.daily.name=this.value" placeholder="Morning Roast Daily" />
-              <label>Price (₹)</label>
-              <input id="dPrice" type="number" value="${escapeHtml(formDrafts.daily.price)}" oninput="formDrafts.daily.price=this.value" placeholder="800" />
-              <label>Daily Profit (₹)</label>
-              <input id="dProfit" type="number" value="${escapeHtml(formDrafts.daily.profit)}" oninput="formDrafts.daily.profit=this.value" placeholder="120" />
-              <label>Days</label>
-              <input id="dDays" type="number" value="${escapeHtml(formDrafts.daily.days)}" oninput="formDrafts.daily.days=this.value" placeholder="10" />
-              <label>Photo URL</label>
-              <input id="dPhoto" value="${escapeHtml(formDrafts.daily.photoUrl)}" oninput="formDrafts.daily.photoUrl=this.value" placeholder="https://..." />
-              <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.daily.photoUrl = url; const inp = document.getElementById('dPhoto'); if (inp) inp.value = url; })" />
+              <label>Plan Name</label><input id="dName" value="${escapeHtml(formDrafts.daily.name)}" oninput="formDrafts.daily.name=this.value" placeholder="Morning Roast Daily" />
+              <label>Price (₹)</label><input id="dPrice" type="number" value="${escapeHtml(formDrafts.daily.price)}" oninput="formDrafts.daily.price=this.value" placeholder="800" />
+              <label>Daily Profit (₹)</label><input id="dProfit" type="number" value="${escapeHtml(formDrafts.daily.profit)}" oninput="formDrafts.daily.profit=this.value" placeholder="120" />
+              <label>Days</label><input id="dDays" type="number" value="${escapeHtml(formDrafts.daily.days)}" oninput="formDrafts.daily.days=this.value" placeholder="10" />
+              <label>Custom Photo URL (Optional)</label><input id="dPhoto" value="${escapeHtml(formDrafts.daily.photoUrl)}" oninput="formDrafts.daily.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.daily.photoUrl = url; const inp = document.getElementById('dPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addDailyProduct()">Add Daily Plan</button></div>
             </div>
 
             <div class="card">
               <h3 style="margin-top:0;">Add VIP-Product</h3>
-              <label>Plan Name</label>
-              <input id="vName" value="${escapeHtml(formDrafts.vip.name)}" oninput="formDrafts.vip.name=this.value" placeholder="Estate Reserve VIP" />
-              <label>Price (₹)</label>
-              <input id="vPrice" type="number" value="${escapeHtml(formDrafts.vip.price)}" oninput="formDrafts.vip.price=this.value" placeholder="3000" />
-              <label>Daily Profit (₹)</label>
-              <input id="vProfit" type="number" value="${escapeHtml(formDrafts.vip.profit)}" oninput="formDrafts.vip.profit=this.value" placeholder="450" />
-              <label>Days</label>
-              <input id="vDays" type="number" value="${escapeHtml(formDrafts.vip.days)}" oninput="formDrafts.vip.days=this.value" placeholder="15" />
-              <label>Photo URL</label>
-              <input id="vPhoto" value="${escapeHtml(formDrafts.vip.photoUrl)}" oninput="formDrafts.vip.photoUrl=this.value" placeholder="https://..." />
-              <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.vip.photoUrl = url; const inp = document.getElementById('vPhoto'); if (inp) inp.value = url; })" />
+              <label>Plan Name</label><input id="vName" value="${escapeHtml(formDrafts.vip.name)}" oninput="formDrafts.vip.name=this.value" placeholder="Estate Reserve VIP" />
+              <label>Price (₹)</label><input id="vPrice" type="number" value="${escapeHtml(formDrafts.vip.price)}" oninput="formDrafts.vip.price=this.value" placeholder="3000" />
+              <label>Daily Profit (₹)</label><input id="vProfit" type="number" value="${escapeHtml(formDrafts.vip.profit)}" oninput="formDrafts.vip.profit=this.value" placeholder="450" />
+              <label>Days</label><input id="vDays" type="number" value="${escapeHtml(formDrafts.vip.days)}" oninput="formDrafts.vip.days=this.value" placeholder="15" />
+              <label>Custom Photo URL (Optional)</label><input id="vPhoto" value="${escapeHtml(formDrafts.vip.photoUrl)}" oninput="formDrafts.vip.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.vip.photoUrl = url; const inp = document.getElementById('vPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addVipProduct()">Add VIP Plan</button></div>
             </div>
 
             <div class="card">
               <h3 style="margin-top:0;">Add Daily Specials</h3>
-              <label>Plan Name</label>
-              <input id="sName" value="${escapeHtml(formDrafts.special.name)}" oninput="formDrafts.special.name=this.value" placeholder="Flash Drop" />
-              <label>Price (₹)</label>
-              <input id="sPrice" type="number" value="${escapeHtml(formDrafts.special.price)}" oninput="formDrafts.special.price=this.value" placeholder="600" />
-              <label>Cycle Profit (₹)</label>
-              <input id="sProfit" type="number" value="${escapeHtml(formDrafts.special.profit)}" oninput="formDrafts.special.profit=this.value" placeholder="140" />
-              <label>Cycle Hrs</label>
-              <input id="sHoursTotal" type="number" value="${escapeHtml(formDrafts.special.hoursTotal)}" oninput="formDrafts.special.hoursTotal=this.value" placeholder="12" />
-              <label>Window Hrs</label>
-              <input id="sDurationHrs" type="number" value="${escapeHtml(formDrafts.special.durationHours)}" oninput="formDrafts.special.durationHours=this.value" placeholder="2" />
-              <label>Photo URL</label>
-              <input id="sPhoto" value="${escapeHtml(formDrafts.special.photoUrl)}" oninput="formDrafts.special.photoUrl=this.value" placeholder="https://..." />
-              <label>Upload Photo</label>
-              <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.special.photoUrl = url; const inp = document.getElementById('sPhoto'); if (inp) inp.value = url; })" />
+              <label>Plan Name</label><input id="sName" value="${escapeHtml(formDrafts.special.name)}" oninput="formDrafts.special.name=this.value" placeholder="Flash Drop" />
+              <label>Price (₹)</label><input id="sPrice" type="number" value="${escapeHtml(formDrafts.special.price)}" oninput="formDrafts.special.price=this.value" placeholder="600" />
+              <label>Cycle Profit (₹)</label><input id="sProfit" type="number" value="${escapeHtml(formDrafts.special.profit)}" oninput="formDrafts.special.profit=this.value" placeholder="140" />
+              <label>Cycle Hrs</label><input id="sHoursTotal" type="number" value="${escapeHtml(formDrafts.special.hoursTotal)}" oninput="formDrafts.special.hoursTotal=this.value" placeholder="12" />
+              <label>Window Hrs</label><input id="sDurationHrs" type="number" value="${escapeHtml(formDrafts.special.durationHours)}" oninput="formDrafts.special.durationHours=this.value" placeholder="2" />
+              <label>Custom Photo URL (Optional)</label><input id="sPhoto" value="${escapeHtml(formDrafts.special.photoUrl)}" oninput="formDrafts.special.photoUrl=this.value" placeholder="Uses shared photo if empty" />
+              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.special.photoUrl = url; const inp = document.getElementById('sPhoto'); if (inp) inp.value = url; })" />
               <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addSpecialProduct()">Add Special</button></div>
             </div>
           </div>
 
           <div class="grid3">
             <div class="card">
-              <strong>Set Product Count (Daily-Product)</strong>
-              <div class="muted" style="margin:4px 0 8px;">Current: <b>${dailyPlans.length}</b> • Limit: <b>${limits["Daily-Product"] || "Unlimited"}</b></div>
+              <strong>Daily-Product (${dailyPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily-Product"] || "Unlimited"}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 1)">Keep 1</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 2)">Keep 2</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 0)">Unlimited</button>
                 <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 3)">Keep 3</button>
               </div>
               <div class="row">
                 <input id="lim_Daily-Product" type="number" min="0" value="${escapeHtml(dLimVal)}" oninput="formDrafts.limits['Daily-Product']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('Daily-Product', document.getElementById('lim_Daily-Product').value)">Set Limit</button>
+                <button type="button" class="btn" onclick="setCategoryLimit('Daily-Product', document.getElementById('lim_Daily-Product').value)">Set</button>
               </div>
-              <div style="margin-top:10px;"><b>Daily Plans (${dailyPlans.length})</b>${dailyPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1} days</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+              <div style="margin-top:10px;">${dailyPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
             </div>
 
             <div class="card">
-              <strong>Set Product Count (VIP-Product)</strong>
-              <div class="muted" style="margin:4px 0 8px;">Current: <b>${vipPlans.length}</b> • Limit: <b>${limits["VIP-Product"] || "Unlimited"}</b></div>
+              <strong>VIP-Product (${vipPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["VIP-Product"] || "Unlimited"}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 1)">Keep 1</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 2)">Keep 2</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 0)">Unlimited</button>
                 <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 3)">Keep 3</button>
               </div>
               <div class="row">
                 <input id="lim_VIP-Product" type="number" min="0" value="${escapeHtml(vLimVal)}" oninput="formDrafts.limits['VIP-Product']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('VIP-Product', document.getElementById('lim_VIP-Product').value)">Set Limit</button>
+                <button type="button" class="btn" onclick="setCategoryLimit('VIP-Product', document.getElementById('lim_VIP-Product').value)">Set</button>
               </div>
-              <div style="margin-top:10px;"><b>VIP Plans (${vipPlans.length})</b>${vipPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1} days</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+              <div style="margin-top:10px;">${vipPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
             </div>
 
             <div class="card">
-              <strong>Set Product Count (Daily Specials)</strong>
-              <div class="muted" style="margin:4px 0 8px;">Current: <b>${specialPlans.length}</b> • Limit: <b>${limits["Daily Specials"] || "Unlimited"}</b></div>
+              <strong>Daily Specials (${specialPlans.length})</strong>
+              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily Specials"] || "Unlimited"}</b></div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 1)">Keep 1</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 2)">Keep 2</button>
+                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 0)">Unlimited</button>
                 <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 3)">Keep 3</button>
               </div>
               <div class="row">
                 <input id="lim_Daily Specials" type="number" min="0" value="${escapeHtml(sLimVal)}" oninput="formDrafts.limits['Daily Specials']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('Daily Specials', document.getElementById('lim_Daily Specials').value)">Set Limit</button>
+                <button type="button" class="btn" onclick="setCategoryLimit('Daily Specials', document.getElementById('lim_Daily Specials').value)">Set</button>
               </div>
-              <div style="margin-top:10px;"><b>Daily Specials (${specialPlans.length})</b>${specialPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/cycle • ${p.hoursTotal || 12} hrs</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
+              <div style="margin-top:10px;">${specialPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/cycle • ${p.hoursTotal || 12}h</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
             </div>
           </div>`;
       }
@@ -727,7 +755,7 @@
           <div class="topbar">
             <div>
               <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Backend DB + LocalStorage Sync (Deposit/Withdraw Delete, Password Reset, Bonus, Ban/Delete, 4 QRs &amp; Products)</div>
+              <div style="font-size:12px;opacity:0.85;">Shared Product Photo • Unlimited Products • Safe Sync • Password Reset • Bonus • Ban/Delete • 4 QRs</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
@@ -740,7 +768,7 @@
             <button type="button" class="tab-btn ${activeTab === "users" ? "active" : ""}" onclick="captureFormDrafts();activeTab='users';render()">Users (${users.length})</button>
             <button type="button" class="tab-btn ${activeTab === "deposits" ? "active" : ""}" onclick="captureFormDrafts();activeTab='deposits';render()">Deposits (${deposits.filter(d => d.status === "PENDING").length})</button>
             <button type="button" class="tab-btn ${activeTab === "withdrawals" ? "active" : ""}" onclick="captureFormDrafts();activeTab='withdrawals';render()">Withdrawals (${withdrawals.filter(w => w.status === "PENDING").length})</button>
-            <button type="button" class="tab-btn ${activeTab === "products" ? "active" : ""}" onclick="captureFormDrafts();activeTab='products';render()">Products (1/2/3+)</button>
+            <button type="button" class="tab-btn ${activeTab === "products" ? "active" : ""}" onclick="captureFormDrafts();activeTab='products';render()">Products (Unlimited)</button>
             <button type="button" class="tab-btn ${activeTab === "qrs" ? "active" : ""}" onclick="captureFormDrafts();activeTab='qrs';render()">QR Gateways (4)</button>
             <button type="button" class="tab-btn ${activeTab === "settings" ? "active" : ""}" onclick="captureFormDrafts();activeTab='settings';render()">Settings</button>
           </div>
