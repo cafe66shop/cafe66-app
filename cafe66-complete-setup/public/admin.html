@@ -31,7 +31,9 @@
     .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
     .item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; background: #fff; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 10px; }
+    .preview-box { margin-top: 8px; border: 1px dashed #d4bfa9; border-radius: 12px; padding: 8px; background: var(--soft); }
+    .preview-box img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; display: block; }
     label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; color: var(--roast-dark); }
     input, select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #d4bfa9; font-size: 13.5px; }
     .btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; background: var(--roast-dark); color: #fff; }
@@ -52,7 +54,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Safe Server Sync • Password Reset • Bonus • Ban/Delete • 4 QRs • Backup/Restore</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • Safe Server Sync • Users • 4 QRs</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -71,7 +73,7 @@
     ];
 
     let adminState = null;
-    let activeTab = "users";
+    let activeTab = "media";
     let isSaving = false;
     let lastPushMs = 0;
     let pollTimer = null;
@@ -83,14 +85,10 @@
       clearTimeout(toast._t);
       toast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
-
-    function fmt(v) {
-      return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
+    function fmt(v) { return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    function getTerms() { try { return JSON.parse(localStorage.getItem(TERMS_KEY) || "null"); } catch (_) { return null; } }
+    function isTypingInAdmin() { const el = document.activeElement; return Boolean(el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA")); }
 
     function normalizeAdminState(raw) {
       const s = raw && typeof raw === "object" ? raw : {};
@@ -114,15 +112,6 @@
       };
     }
 
-    function getTerms() {
-      try { return JSON.parse(localStorage.getItem(TERMS_KEY) || "null"); } catch (_) { return null; }
-    }
-
-    function isTypingInAdmin() {
-      const el = document.activeElement;
-      return Boolean(el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA"));
-    }
-
     async function pushAdminState(showOk = true) {
       if (!adminState) return;
       isSaving = true;
@@ -136,17 +125,10 @@
           body: JSON.stringify({ appState: { ...adminState, sessionUserId: null }, termsConsents: getTerms() })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          toast(data.error || ("Sync failed (" + res.status + ")"));
-          await pullAdminState(true);
-          return;
-        }
+        if (!res.ok) { toast(data.error || ("Sync failed (" + res.status + ")")); await pullAdminState(true); return; }
         if (showOk) toast("Saved & synced to server!");
-      } catch (_) {
-        toast("Network error while syncing.");
-      } finally {
-        isSaving = false;
-      }
+      } catch (_) { toast("Network error while syncing."); }
+      finally { isSaving = false; }
     }
 
     async function pullAdminState(force = false) {
@@ -165,172 +147,75 @@
       } catch (_) {}
     }
 
-    async function unlockSite() {
-      adminState.settings.siteActive = true;
-      adminState.settings.securityLocked = false;
-      adminState.settings.lockReason = "";
+    function applyPhotoToAllProducts(dataOrUrl) {
+      const clean = String(dataOrUrl || "").trim();
+      if (!clean) return;
+      adminState.settings.sharedProductPhotoUrl = clean;
+      adminState.products = (adminState.products || []).map(p => ({ ...p, photoUrl: clean }));
+    }
+
+    function handleHeroFile(input) {
+      const f = input.files && input.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        adminState.settings.heroPhotoUrl = String(r.result || "");
+        renderAdmin();
+        await pushAdminState(true);
+        toast("Banner updated on all screens!");
+      };
+      r.readAsDataURL(f);
+    }
+
+    function handleSharedProductFile(input) {
+      const f = input.files && input.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        applyPhotoToAllProducts(String(r.result || ""));
+        renderAdmin();
+        await pushAdminState(true);
+        toast("Ek hi photo saare products par lag gayi!");
+      };
+      r.readAsDataURL(f);
+    }
+
+    async function saveMediaUrls() {
+      const heroUrl = (document.getElementById("heroUrlInp").value || "").trim();
+      const sharedUrl = (document.getElementById("sharedUrlInp").value || "").trim();
+      if (heroUrl) adminState.settings.heroPhotoUrl = heroUrl;
+      if (sharedUrl) applyPhotoToAllProducts(sharedUrl);
       renderAdmin();
       await pushAdminState(true);
     }
 
-    async function toggleSiteActive() {
-      adminState.settings.siteActive = !adminState.settings.siteActive;
-      renderAdmin();
-      await pushAdminState(true);
-    }
-
-    function changeUserPassword(userId) {
-      const inp = document.getElementById("pw-" + userId);
-      const val = (inp && inp.value || "").trim();
-      if (val.length < 3) return toast("Password must be 3+ chars.");
-      const u = adminState.users.find(x => x.id === userId);
-      if (!u) return;
-      u.password = val;
-      inp.value = "";
-      pushAdminState(true);
-    }
-
-    function giveBonus(userId) {
-      const inp = document.getElementById("bn-" + userId);
-      const amt = Number(inp && inp.value || 0);
-      if (!Number.isFinite(amt) || amt <= 0) return toast("Enter valid bonus amount.");
-      const u = adminState.users.find(x => x.id === userId);
-      if (!u) return;
-      u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2);
-      inp.value = "";
-      renderAdmin();
-      pushAdminState(true);
-    }
-
-    function toggleBan(userId) {
-      const u = adminState.users.find(x => x.id === userId);
-      if (!u) return;
-      u.frozen = !u.frozen;
-      renderAdmin();
-      pushAdminState(true);
-    }
-
-    function deleteUser(userId) {
-      if (!confirm("Delete this user?")) return;
-      adminState.users = adminState.users.filter(x => x.id !== userId);
-      renderAdmin();
-      pushAdminState(true);
-    }
-
-    function setDepositStatus(depId, status) {
-      const d = adminState.deposits.find(x => x.id === depId);
-      if (!d || d.status === status) return;
-      if (status === "APPROVED" && d.status !== "APPROVED") {
-        const u = adminState.users.find(x => x.id === d.userId);
-        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2);
-      }
-      d.status = status;
-      renderAdmin();
-      pushAdminState(true);
-    }
-
-    function setWithdrawalStatus(wdId, status) {
-      const w = adminState.withdrawals.find(x => x.id === wdId);
-      if (!w || w.status === status) return;
-      if (status === "REJECTED" && w.status === "PENDING") {
-        const u = adminState.users.find(x => x.id === w.userId);
-        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2);
-      }
-      w.status = status;
-      renderAdmin();
-      pushAdminState(true);
-    }
-
+    async function unlockSite() { adminState.settings.siteActive = true; adminState.settings.securityLocked = false; adminState.settings.lockReason = ""; renderAdmin(); await pushAdminState(true); }
+    async function toggleSiteActive() { adminState.settings.siteActive = !adminState.settings.siteActive; renderAdmin(); await pushAdminState(true); }
+    function changeUserPassword(id) { const v = (document.getElementById("pw-" + id).value || "").trim(); if (v.length < 3) return toast("3+ chars required."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.password = v; document.getElementById("pw-" + id).value = ""; pushAdminState(true); }
+    function giveBonus(id) { const amt = Number(document.getElementById("bn-" + id).value || 0); if (!(amt > 0)) return toast("Enter valid amount."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2); document.getElementById("bn-" + id).value = ""; renderAdmin(); pushAdminState(true); }
+    function toggleBan(id) { const u = adminState.users.find(x => x.id === id); if (!u) return; u.frozen = !u.frozen; renderAdmin(); pushAdminState(true); }
+    function deleteUser(id) { if (!confirm("Delete this user?")) return; adminState.users = adminState.users.filter(x => x.id !== id); renderAdmin(); pushAdminState(true); }
+    function setDepositStatus(id, st) { const d = adminState.deposits.find(x => x.id === id); if (!d || d.status === st) return; if (st === "APPROVED" && d.status !== "APPROVED") { const u = adminState.users.find(x => x.id === d.userId); if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2); } d.status = st; renderAdmin(); pushAdminState(true); }
+    function setWithdrawalStatus(id, st) { const w = adminState.withdrawals.find(x => x.id === id); if (!w || w.status === st) return; if (st === "REJECTED" && w.status === "PENDING") { const u = adminState.users.find(x => x.id === w.userId); if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2); } w.status = st; renderAdmin(); pushAdminState(true); }
     function addProduct() {
       const name = (document.getElementById("pName").value || "").trim();
       const category = document.getElementById("pCat").value;
       const price = Number(document.getElementById("pPrice").value || 0);
       const dailyProfit = Number(document.getElementById("pProfit").value || 0);
       const days = Math.max(1, Number(document.getElementById("pDays").value || 10));
-      if (!name || price <= 0 || dailyProfit <= 0) return toast("Fill product name, price & daily profit.");
-      adminState.products.unshift({
-        id: "p-" + Date.now(), category, name, price, dailyProfit, days,
-        badge: category, photoUrl: "", createdAt: new Date().toISOString()
-      });
-      renderAdmin();
-      pushAdminState(true);
+      if (!name || price <= 0 || dailyProfit <= 0) return toast("Fill name, price & profit.");
+      adminState.products.unshift({ id: "p-" + Date.now(), category, name, price, dailyProfit, days, badge: category, photoUrl: adminState.settings.sharedProductPhotoUrl || "", createdAt: new Date().toISOString() });
+      renderAdmin(); pushAdminState(true);
     }
-
-    function deleteProduct(id) {
-      adminState.products = adminState.products.filter(p => p.id !== id);
-      renderAdmin();
-      pushAdminState(true);
-    }
-
-    function saveQr(idx) {
-      const q = adminState.qrGateways[idx];
-      if (!q) return;
-      q.upiId = (document.getElementById("qr-upi-" + idx).value || "").trim();
-      q.holder = (document.getElementById("qr-holder-" + idx).value || "").trim();
-      q.active = document.getElementById("qr-active-" + idx).value === "true";
-      pushAdminState(true);
-    }
-
-    function saveSettings() {
-      adminState.settings.heroPhotoUrl = (document.getElementById("setHero").value || "").trim();
-      adminState.settings.sharedProductPhotoUrl = (document.getElementById("setSharedPhoto").value || "").trim();
-      adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12);
-      adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim();
-      pushAdminState(true);
-    }
-
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-      a.click();
-      toast("Backup downloaded!");
-    }
-
-    function importBackup(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || "{}"));
-          const next = normalizeAdminState(parsed.appState || parsed);
-          if (!next.users.length) return toast("Backup has no users.");
-          adminState = next;
-          renderAdmin();
-          await pushAdminState(true);
-        } catch (_) {
-          toast("Invalid JSON backup.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function logoutAdmin() {
-      try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {}
-      clearInterval(pollTimer);
-      document.getElementById("panelRoot").style.display = "none";
-      renderGate();
-    }
-
-    function submitPasscode() {
-      const val = (document.getElementById("adminPassInput").value || "").trim();
-      if (val !== ADMIN_PASSCODE) return toast("Wrong passcode.");
-      try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {}
-      bootPanel();
-    }
+    function deleteProduct(id) { adminState.products = adminState.products.filter(p => p.id !== id); renderAdmin(); pushAdminState(true); }
+    function saveQr(i) { const q = adminState.qrGateways[i]; q.upiId = (document.getElementById("qr-upi-" + i).value || "").trim(); q.holder = (document.getElementById("qr-holder-" + i).value || "").trim(); q.active = document.getElementById("qr-active-" + i).value === "true"; pushAdminState(true); }
+    function saveSettings() { adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12); adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim(); pushAdminState(true); }
+    function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
+    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const next = normalizeAdminState((JSON.parse(String(r.result || "{}"))).appState || JSON.parse(String(r.result || "{}"))); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
+    function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
+    function submitPasscode() { if ((document.getElementById("adminPassInput").value || "").trim() !== ADMIN_PASSCODE) return toast("Wrong passcode."); try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {} bootPanel(); }
 
     function renderGate() {
-      const g = document.getElementById("gateRoot");
-      g.style.display = "block";
-      g.innerHTML = `<div class="gate">
-        <h2 style="margin:0 0 6px;">Admin Login</h2>
-        <div class="muted" style="margin-bottom:12px;">Enter CAFE66 admin passcode</div>
-        <label>Passcode</label>
-        <input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')submitPasscode()" />
-        <div style="margin-top:14px;"><button class="btn" style="width:100%;" onclick="submitPasscode()">Unlock Panel</button></div>
-      </div>`;
+      const g = document.getElementById("gateRoot"); g.style.display = "block";
+      g.innerHTML = `<div class="gate"><h2 style="margin:0 0 6px;">Admin Login</h2><div class="muted" style="margin-bottom:12px;">Enter CAFE66 admin passcode</div><label>Passcode</label><input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')submitPasscode()" /><div style="margin-top:14px;"><button class="btn" style="width:100%;" onclick="submitPasscode()">Unlock Panel</button></div></div>`;
     }
 
     function renderAdmin() {
@@ -345,9 +230,8 @@
         <label class="btn soft" style="margin:0;cursor:pointer;">Import JSON<input type="file" accept="application/json" style="display:none;" onchange="importBackup(this)" /></label>
         <button class="btn bad" onclick="logoutAdmin()">Lock Panel</button>
       `;
-
       const tabs = [
-        ["overview", "Overview"],
+        ["media", "Banner & 1-Photo"],
         ["users", `Users (${adminState.users.length})`],
         ["orders", `Orders (${adminState.orders.length})`],
         ["deposits", `Deposits (${adminState.deposits.length})`],
@@ -356,116 +240,53 @@
         ["qrs", "QR Gateways (4)"],
         ["settings", "Settings"]
       ];
-      document.getElementById("tabsBar").innerHTML = tabs.map(([k, lbl]) =>
-        `<button class="tab ${activeTab === k ? "active" : ""}" onclick="activeTab='${k}';renderAdmin()">${lbl}</button>`
-      ).join("");
-
+      document.getElementById("tabsBar").innerHTML = tabs.map(([k, lbl]) => `<button class="tab ${activeTab === k ? "active" : ""}" onclick="activeTab='${k}';renderAdmin()">${lbl}</button>`).join("");
       const root = document.getElementById("viewRoot");
-      if (activeTab === "overview") {
-        const totalBal = adminState.users.reduce((a, u) => a + Number(u.walletBalance || 0), 0);
-        const pendingDep = adminState.deposits.filter(d => d.status === "PENDING").length;
-        const pendingWd = adminState.withdrawals.filter(w => w.status === "PENDING").length;
-        root.innerHTML = `<div class="card"><div class="grid3">
-          <div class="stat"><div class="stat-lbl">Total Users</div><div class="stat-val">${adminState.users.length}</div></div>
-          <div class="stat"><div class="stat-lbl">Total Wallet Balance</div><div class="stat-val">₹${fmt(totalBal)}</div></div>
-          <div class="stat"><div class="stat-lbl">Pending Deposits / WD</div><div class="stat-val">${pendingDep} / ${pendingWd}</div></div>
-        </div></div>`;
-      } else if (activeTab === "users") {
-        root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `
-          <div class="item">
-            <div class="row">
-              <div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div>
-              <strong>₹${fmt(u.walletBalance)}</strong>
-            </div>
-            <div class="muted">Joined: ${esc(u.joinedAt || "—")} • Ref: ${esc(u.referredBy || "—")} • Bonus Earned: ₹${fmt(u.inviteBonusEarned)}</div>
-            <div class="grid2">
-              <div>
-                <label>Change User Password</label>
-                <div class="row"><input id="pw-${esc(u.id)}" placeholder="New password (3+ chars)" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change Password</button></div>
-              </div>
-              <div>
-                <label>Give Bonus (₹)</label>
-                <div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="Bonus amount (e.g. 50)" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Give Bonus</button></div>
-              </div>
-            </div>
-            <div style="margin-top:10px;display:flex;gap:8px;">
-              <button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban User" : "Ban User"}</button>
-              <button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete User</button>
-            </div>
-          </div>
-        `).join("") || `<div class="muted">No users found.</div>`) + `</div>`;
-      } else if (activeTab === "orders") {
-        root.innerHTML = `<div class="card"><h2>Orders (${adminState.orders.length})</h2>` + (adminState.orders.map(o => `
-          <div class="item">
-            <div class="row"><strong>${esc(o.productName || o.id)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : "ACTIVE"}</span></div>
-            <div class="muted">User: ${esc(o.userId)} • Principal ₹${fmt(o.amount)} • Accrued ₹${fmt(o.accruedProfit)} • Claimed Daily ₹${fmt(o.claimedDailyProfit || 0)}</div>
-          </div>
-        `).join("") || `<div class="muted">No orders yet.</div>`) + `</div>`;
-      } else if (activeTab === "deposits") {
-        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => `
-          <div class="item">
-            <div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
-            <div class="muted">User: ${esc(d.userId)} • Sender: ${esc(d.senderName)} • ${esc(d.qrLabel || "")}</div>
-            <div style="margin-top:8px;display:flex;gap:8px;">
-              <button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button>
-              <button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button>
-            </div>
-          </div>
-        `).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
-      } else if (activeTab === "withdrawals") {
-        root.innerHTML = `<div class="card"><h2>Withdrawals (${adminState.withdrawals.length})</h2>` + (adminState.withdrawals.map(w => `
-          <div class="item">
-            <div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
-            <div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div>
-            <div style="margin-top:8px;display:flex;gap:8px;">
-              <button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button>
-              <button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button>
-            </div>
-          </div>
-        `).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
-      } else if (activeTab === "products") {
-        root.innerHTML = `<div class="card"><h2>Add Product</h2>
+
+      if (activeTab === "media") {
+        root.innerHTML = `<div class="card">
+          <h2>Banner &amp; Ek Photo Se Saare Products</h2>
           <div class="grid2">
-            <div><label>Name</label><input id="pName" placeholder="VIP Roast Plan" /></div>
-            <div><label>Category</label><select id="pCat"><option>Daily-Product</option><option>VIP-Product</option><option>Daily Specials</option></select></div>
-            <div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="3000" /></div>
-            <div><label>Daily Profit (₹)</label><input id="pProfit" type="number" placeholder="260" /></div>
-            <div><label>Days</label><input id="pDays" type="number" value="25" /></div>
-          </div>
-          <div style="margin-top:10px;"><button class="btn" onclick="addProduct()">Add Plan</button></div>
-        </div><div class="card"><h2>Products (${adminState.products.length})</h2>` + adminState.products.map(p => `
-          <div class="item"><div class="row"><div><strong>${esc(p.name)}</strong> <span class="badge b-warn">${esc(p.category)}</span><div class="muted">₹${fmt(p.price)} • Daily ₹${fmt(p.dailyProfit)} • ${p.days || p.hoursTotal || 1}</div></div><button class="btn bad" onclick="deleteProduct('${esc(p.id)}')">Delete</button></div></div>
-        `).join("") + `</div>`;
-      } else if (activeTab === "qrs") {
-        root.innerHTML = `<div class="card"><h2>4 QR Gateways</h2>` + adminState.qrGateways.map((q, i) => `
-          <div class="item">
-            <strong>${esc(q.label)}</strong>
-            <div class="grid2">
-              <div><label>UPI ID</label><input id="qr-upi-${i}" value="${esc(q.upiId)}" /></div>
-              <div><label>Holder</label><input id="qr-holder-${i}" value="${esc(q.holder)}" /></div>
-              <div><label>Active</label><select id="qr-active-${i}"><option value="true" ${q.active ? "selected" : ""}>Active</option><option value="false" ${!q.active ? "selected" : ""}>Disabled</option></select></div>
+            <div class="item">
+              <strong>1. Hero / Login Banner</strong>
+              <label>Upload Banner Image</label>
+              <input type="file" accept="image/*" onchange="handleHeroFile(this)" />
+              <label>Ya Banner Image URL</label>
+              <input id="heroUrlInp" value="${esc(s.heroPhotoUrl)}" placeholder="https://..." />
+              ${s.heroPhotoUrl ? `<div class="preview-box"><img src="${esc(s.heroPhotoUrl)}" alt="Hero Preview" /></div>` : ""}
             </div>
-            <div style="margin-top:10px;"><button class="btn" onclick="saveQr(${i})">Save QR</button></div>
+            <div class="item">
+              <strong>2. Shared Product Photo (All Products)</strong>
+              <label>Upload 1 Photo (Sab Products Par Lagegi)</label>
+              <input type="file" accept="image/*" onchange="handleSharedProductFile(this)" />
+              <label>Ya Shared Product Photo URL</label>
+              <input id="sharedUrlInp" value="${esc(s.sharedProductPhotoUrl)}" placeholder="https://..." />
+              ${s.sharedProductPhotoUrl ? `<div class="preview-box"><img src="${esc(s.sharedProductPhotoUrl)}" alt="Shared Product Preview" /></div>` : ""}
+            </div>
           </div>
-        `).join("") + `</div>`;
-      } else {
-        root.innerHTML = `<div class="card"><h2>Settings</h2>
-          <label>Hero Banner Photo URL</label><input id="setHero" value="${esc(s.heroPhotoUrl)}" />
-          <label>Shared Product Photo URL</label><input id="setSharedPhoto" value="${esc(s.sharedProductPhotoUrl)}" />
-          <label>Invite Bonus % (10–15)</label><input id="setBonus" type="number" value="${esc(s.inviteBonusPercent)}" />
-          <label>Maintenance Message</label><input id="setMaint" value="${esc(s.maintenanceMessage)}" />
-          <div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div>
+          <div style="margin-top:12px;"><button class="btn" onclick="saveMediaUrls()">Save &amp; Apply to All Products</button></div>
         </div>`;
+      } else if (activeTab === "users") {
+        root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `<div class="item"><div class="row"><div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div><strong>₹${fmt(u.walletBalance)}</strong></div><div class="grid2"><div><label>Change Password</label><div class="row"><input id="pw-${esc(u.id)}" placeholder="New password" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change</button></div></div><div><label>Give Bonus (₹)</label><div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="50" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Add</button></div></div></div><div style="margin-top:10px;display:flex;gap:8px;"><button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban" : "Ban"}</button><button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete</button></div></div>`).join("") || `<div class="muted">No users.</div>`) + `</div>`;
+      } else if (activeTab === "orders") {
+        root.innerHTML = `<div class="card"><h2>Orders (${adminState.orders.length})</h2>` + (adminState.orders.map(o => `<div class="item"><div class="row"><strong>${esc(o.productName || o.id)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : "ACTIVE"}</span></div><div class="muted">User: ${esc(o.userId)} • Principal ₹${fmt(o.amount)} • Accrued ₹${fmt(o.accruedProfit)} • Claimed Daily ₹${fmt(o.claimedDailyProfit || 0)}</div></div>`).join("") || `<div class="muted">No orders.</div>`) + `</div>`;
+      } else if (activeTab === "deposits") {
+        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => `<div class="item"><div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div><div class="muted">User: ${esc(d.userId)} • ${esc(d.senderName)}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button></div></div>`).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
+      } else if (activeTab === "withdrawals") {
+        root.innerHTML = `<div class="card"><h2>Withdrawals (${adminState.withdrawals.length})</h2>` + (adminState.withdrawals.map(w => `<div class="item"><div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div><div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button></div></div>`).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
+      } else if (activeTab === "products") {
+        root.innerHTML = `<div class="card"><h2>Add Product</h2><div class="grid2"><div><label>Name</label><input id="pName" placeholder="VIP Roast Plan" /></div><div><label>Category</label><select id="pCat"><option>Daily-Product</option><option>VIP-Product</option><option>Daily Specials</option></select></div><div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="3000" /></div><div><label>Daily Profit (₹)</label><input id="pProfit" type="number" placeholder="260" /></div><div><label>Days</label><input id="pDays" type="number" value="25" /></div></div><div style="margin-top:10px;"><button class="btn" onclick="addProduct()">Add Plan</button></div></div><div class="card"><h2>Products (${adminState.products.length})</h2>` + adminState.products.map(p => `<div class="item"><div class="row"><div><strong>${esc(p.name)}</strong> <span class="badge b-warn">${esc(p.category)}</span><div class="muted">₹${fmt(p.price)} • Daily ₹${fmt(p.dailyProfit)} • ${p.days || p.hoursTotal || 1}</div></div><button class="btn bad" onclick="deleteProduct('${esc(p.id)}')">Delete</button></div></div>`).join("") + `</div>`;
+      } else if (activeTab === "qrs") {
+        root.innerHTML = `<div class="card"><h2>4 QR Gateways</h2>` + adminState.qrGateways.map((q, i) => `<div class="item"><strong>${esc(q.label)}</strong><div class="grid2"><div><label>UPI ID</label><input id="qr-upi-${i}" value="${esc(q.upiId)}" /></div><div><label>Holder</label><input id="qr-holder-${i}" value="${esc(q.holder)}" /></div><div><label>Active</label><select id="qr-active-${i}"><option value="true" ${q.active ? "selected" : ""}>Active</option><option value="false" ${!q.active ? "selected" : ""}>Disabled</option></select></div></div><div style="margin-top:10px;"><button class="btn" onclick="saveQr(${i})">Save QR</button></div></div>`).join("") + `</div>`;
+      } else {
+        root.innerHTML = `<div class="card"><h2>Settings</h2><label>Invite Bonus % (10–15)</label><input id="setBonus" type="number" value="${esc(s.inviteBonusPercent)}" /><label>Maintenance Message</label><input id="setMaint" value="${esc(s.maintenanceMessage)}" /><div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div></div>`;
       }
     }
 
     async function bootPanel() {
       document.getElementById("gateRoot").style.display = "none";
       document.getElementById("panelRoot").style.display = "block";
-      try {
-        const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        if (local) adminState = normalizeAdminState(local);
-      } catch (_) {}
+      try { const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (local) adminState = normalizeAdminState(local); } catch (_) {}
       if (!adminState) adminState = normalizeAdminState({});
       renderAdmin();
       await pullAdminState(true);
@@ -476,8 +297,7 @@
     (function initAdmin() {
       let authed = false;
       try { authed = sessionStorage.getItem(ADMIN_AUTH_KEY) === "1"; } catch (_) {}
-      if (authed) bootPanel();
-      else renderGate();
+      if (authed) bootPanel(); else renderGate();
     })();
   </script>
 </body>
