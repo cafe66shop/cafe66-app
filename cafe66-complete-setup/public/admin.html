@@ -34,6 +34,8 @@
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 10px; }
     .preview-box { margin-top: 8px; border: 1px dashed #d4bfa9; border-radius: 12px; padding: 8px; background: var(--soft); }
     .preview-box img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; display: block; }
+    .shot-preview { margin-top: 8px; }
+    .shot-preview img { max-width: 240px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); display: block; }
     label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; color: var(--roast-dark); }
     input, select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #d4bfa9; font-size: 13.5px; }
     .btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; background: var(--roast-dark); color: #fff; }
@@ -54,7 +56,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • Safe Server Sync • Users • 4 QRs</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • Payment Screenshots • Safe Server Sync • 4 QRs</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -157,14 +159,14 @@
     function handleHeroFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => { adminState.settings.heroPhotoUrl = String(r.result || ""); renderAdmin(); await pushAdminState(true); };
+      r.onload = async () => { adminState.settings.heroPhotoUrl = String(r.result || ""); renderAdmin(); await pushAdminState(true); toast("Banner updated!"); };
       r.readAsDataURL(f);
     }
 
     function handleSharedProductFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true); };
+      r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true); toast("Photo applied to all products!"); };
       r.readAsDataURL(f);
     }
 
@@ -262,7 +264,15 @@
       } else if (activeTab === "orders") {
         root.innerHTML = `<div class="card"><h2>Orders (${adminState.orders.length})</h2>` + (adminState.orders.map(o => `<div class="item"><div class="row"><strong>${esc(o.productName || o.id)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : "ACTIVE"}</span></div><div class="muted">User: ${esc(o.userId)} • Principal ₹${fmt(o.amount)} • Accrued ₹${fmt(o.accruedProfit)} • Claimed Daily ₹${fmt(o.claimedDailyProfit || 0)}</div></div>`).join("") || `<div class="muted">No orders.</div>`) + `</div>`;
       } else if (activeTab === "deposits") {
-        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => `<div class="item"><div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div><div class="muted">User: ${esc(d.userId)} • ${esc(d.senderName)}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button></div></div>`).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
+        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => {
+          const shot = d.screenshot || d.receiptUrl || d.receipt || "";
+          return `<div class="item">
+            <div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
+            <div class="muted">User: ${esc(d.userId)} • ${esc(d.senderName)} • ${esc(d.qrLabel || "")}</div>
+            ${shot ? `<div class="shot-preview"><a href="${esc(shot)}" target="_blank" rel="noopener"><img src="${esc(shot)}" alt="Payment Screenshot" /></a></div>` : `<div class="muted" style="margin-top:6px;">No screenshot uploaded</div>`}
+            <div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button></div>
+          </div>`;
+        }).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
       } else if (activeTab === "withdrawals") {
         root.innerHTML = `<div class="card"><h2>Withdrawals (${adminState.withdrawals.length})</h2>` + (adminState.withdrawals.map(w => `<div class="item"><div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div><div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button></div></div>`).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
       } else if (activeTab === "products") {
