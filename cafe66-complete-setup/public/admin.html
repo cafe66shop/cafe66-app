@@ -58,7 +58,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • History Delete • Safe Sync</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • Delete Actions • Safe Sync</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -130,11 +130,7 @@
         const res = await fetch("/api/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            appState: { ...adminState, sessionUserId: null },
-            termsConsents: getTerms(),
-            ...extraFlags
-          })
+          body: JSON.stringify({ appState: { ...adminState, sessionUserId: null }, termsConsents: getTerms(), ...extraFlags })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { toast(data.error || ("Sync failed (" + res.status + ")")); await pullAdminState(true); return; }
@@ -184,7 +180,7 @@
       if (heroUrl) adminState.settings.heroPhotoUrl = heroUrl;
       if (sharedUrl) applyPhotoToAllProducts(sharedUrl);
       renderAdmin();
-      await pushAdminState(true);
+      await pushAdminState(true, { replaceProducts: true });
     }
     function handleQrFile(idx, input) {
       const f = input.files && input.files[0]; if (!f) return;
@@ -213,8 +209,13 @@
     function changeUserPassword(id) { const v = (document.getElementById("pw-" + id).value || "").trim(); if (v.length < 3) return toast("3+ chars required."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.password = v; document.getElementById("pw-" + id).value = ""; pushAdminState(true); }
     function giveBonus(id) { const amt = Number(document.getElementById("bn-" + id).value || 0); if (!(amt > 0)) return toast("Enter valid amount."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2); document.getElementById("bn-" + id).value = ""; renderAdmin(); pushAdminState(true); }
     function toggleBan(id) { const u = adminState.users.find(x => x.id === id); if (!u) return; u.frozen = !u.frozen; renderAdmin(); pushAdminState(true); }
-    function deleteUser(id) { if (!confirm("Delete this user?")) return; adminState.users = adminState.users.filter(x => x.id !== id); renderAdmin(); pushAdminState(true); }
-
+    function deleteUser(id) {
+      if (!confirm("Delete this user?")) return;
+      const nextUsers = adminState.users.filter(x => x.id !== id);
+      adminState.users = nextUsers;
+      renderAdmin();
+      pushAdminState(true, { replaceUsers: nextUsers.length > 0 });
+    }
     function setDepositStatus(id, st) {
       const d = adminState.deposits.find(x => x.id === id);
       if (!d || d.status === st) return;
@@ -236,13 +237,10 @@
     function clearDeposits(mode) {
       const label = mode === "all" ? "ALL deposit history" : "processed (APPROVED/REJECTED) deposits";
       if (!confirm("Clear " + label + "?")) return;
-      adminState.deposits = mode === "all"
-        ? []
-        : adminState.deposits.filter(d => d.status === "PENDING");
+      adminState.deposits = mode === "all" ? [] : adminState.deposits.filter(d => d.status === "PENDING");
       renderAdmin();
       pushAdminState(true, { replaceDeposits: true });
     }
-
     function setWithdrawalStatus(id, st) {
       const w = adminState.withdrawals.find(x => x.id === id);
       if (!w || w.status === st) return;
@@ -264,13 +262,10 @@
     function clearWithdrawals(mode) {
       const label = mode === "all" ? "ALL withdrawal history" : "processed (APPROVED/REJECTED) withdrawals";
       if (!confirm("Clear " + label + "?")) return;
-      adminState.withdrawals = mode === "all"
-        ? []
-        : adminState.withdrawals.filter(w => w.status === "PENDING");
+      adminState.withdrawals = mode === "all" ? [] : adminState.withdrawals.filter(w => w.status === "PENDING");
       renderAdmin();
       pushAdminState(true, { replaceWithdrawals: true });
     }
-
     function addProduct() {
       const name = (document.getElementById("pName").value || "").trim();
       const category = document.getElementById("pCat").value;
@@ -279,9 +274,14 @@
       const days = Math.max(1, Number(document.getElementById("pDays").value || 10));
       if (!name || price <= 0 || dailyProfit <= 0) return toast("Fill name, price & profit.");
       adminState.products.unshift({ id: "p-" + Date.now(), category, name, price, dailyProfit, days, badge: category, photoUrl: adminState.settings.sharedProductPhotoUrl || "", createdAt: new Date().toISOString() });
-      renderAdmin(); pushAdminState(true);
+      renderAdmin();
+      pushAdminState(true, { replaceProducts: true });
     }
-    function deleteProduct(id) { adminState.products = adminState.products.filter(p => p.id !== id); renderAdmin(); pushAdminState(true); }
+    function deleteProduct(id) {
+      adminState.products = adminState.products.filter(p => p.id !== id);
+      renderAdmin();
+      pushAdminState(true, { replaceProducts: true });
+    }
     function saveSettings() {
       adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12);
       adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim();
@@ -292,7 +292,7 @@
       pushAdminState(true);
     }
     function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
-    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true, { replaceDeposits: true, replaceWithdrawals: true }); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
+    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true, { replaceUsers: true, replaceDeposits: true, replaceWithdrawals: true, replaceProducts: true }); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
     function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
     function submitPasscode() { if ((document.getElementById("adminPassInput").value || "").trim() !== ADMIN_PASSCODE) return toast("Wrong passcode."); try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {} bootPanel(); }
 
