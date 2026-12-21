@@ -7,780 +7,395 @@
   <style>
     :root {
       --bg: #f6efe8; --card: #ffffff; --ink: #241309; --muted: #6e5342;
-      --roast: #5b3316; --roast-dark: #43230f; --accent: #b86b28;
-      --accent-soft: #f5e3cf; --line: #e7d5c2; --ok: #1b6b3a; --ok-bg: #e7f6ec;
-      --warn: #8a4b08; --warn-bg: #fff3db; --bad: #9e1b1b; --bad-bg: #fdeaea;
+      --roast: #5b3316; --roast-dark: #3b1d0d; --line: #e7d5c2; --soft: #f6ede3;
+      --ok: #1b6b3a; --ok-bg: #e7f6ec; --warn: #8a4b08; --warn-bg: #fff3db;
+      --bad: #9e1b1b; --bad-bg: #fdeaea;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); padding: 14px; }
-    .wrap { max-width: 1020px; margin: 0 auto; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--roast-dark); color: #fff; padding: 12px 16px; border-radius: 16px; margin-bottom: 14px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .hero { background: var(--roast-dark); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 4px; font-size: 20px; }
+    .hero-sub { font-size: 12.5px; opacity: 0.85; margin-bottom: 12px; }
+    .hero-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .status-pill { background: var(--bad-bg); color: var(--bad); font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 999px; }
+    .status-pill.live { background: var(--ok-bg); color: var(--ok); }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .tab-btn { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 12px; cursor: pointer; }
-    .tab-btn.active { background: var(--roast); color: #fff; border-color: var(--roast); }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(42, 22, 11, 0.04); }
-    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+    .tab { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 12px; cursor: pointer; }
+    .tab.active { background: var(--roast-dark); color: #fff; border-color: var(--roast-dark); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .stat { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; background: #fff; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
     label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; color: var(--roast-dark); }
-    input, select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #d4bfa9; background: #fff; font-size: 13.5px; color: var(--ink); }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--roast); background: var(--roast); color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 13px; border-radius: 10px; cursor: pointer; text-decoration: none; }
-    .btn.secondary { background: var(--accent-soft); color: var(--roast-dark); border-color: #dfb993; }
-    .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
-    .btn.ghost { background: transparent; color: var(--roast); border-color: var(--line); }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .muted { color: var(--muted); font-size: 12px; }
-    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid #d4bfa9; font-size: 13.5px; }
+    .btn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; background: var(--roast-dark); color: #fff; }
+    .btn.soft { background: var(--soft); color: var(--roast-dark); border: 1px solid var(--line); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.bad { background: var(--bad); color: #fff; }
+    .badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
     .b-ok { background: var(--ok-bg); color: var(--ok); }
     .b-warn { background: var(--warn-bg); color: var(--warn); }
     .b-bad { background: var(--bad-bg); color: var(--bad); }
-    .item-box { border: 1px solid var(--line); background: #fbf7f3; border-radius: 12px; padding: 10px; margin-top: 8px; }
-    .user-ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    @media (max-width: 700px) { .user-ctrl-grid { grid-template-columns: 1fr; } }
-    .qr-preview { max-width: 140px; max-height: 140px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; display: block; object-fit: cover; }
-    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--roast-dark); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; z-index: 99; display: none; }
-    .lock-screen { max-width: 380px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 10px 26px rgba(36, 19, 9, 0.1); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .toast { position: fixed; top: 14px; right: 14px; background: var(--roast-dark); color: #fff; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; display: none; z-index: 99; }
   </style>
 </head>
 <body>
   <div id="toast" class="toast"></div>
-  <div id="root"></div>
-
+  <div class="wrap">
+    <div class="hero">
+      <h1>CAFE66 Admin Control Center</h1>
+      <div class="hero-sub">Shared Product Photo • Unlimited Products • Safe Sync • Password Reset • Bonus • Ban/Delete • 4 QRs</div>
+      <div class="hero-bar" id="heroBar"></div>
+    </div>
+    <div class="tabs" id="tabsBar"></div>
+    <div id="viewRoot"></div>
+  </div>
   <script>
     const STORAGE_KEY = "cafe66_app_state_v3";
-    const TERMS_CONSENT_KEY = "cafe66_terms_consents_v1";
-    const SALT = "CAFE66_INTEGRITY_LOCK_V3";
-    const ADMIN_PASSCODE = "Anand@991";
-    const CYCLE_HOUR_MS = 60 * 60 * 1000;
-
-    const DEFAULT_FOUR_QRS = [
-      { id: "qr1", label: "QR 1 — Primary UPI", upiId: "cafe66.qr1@okaxis", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 1 • Scan & submit 12-digit UTR." },
-      { id: "qr2", label: "QR 2 — Secondary UPI", upiId: "cafe66.qr2@ybl", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 2 • Backup payment QR." },
-      { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3 • Upload clear receipt screenshot." },
-      { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4 • Manual verification required." }
+    const TERMS_KEY = "cafe66_terms_consents_v1";
+    const DEFAULT_QRS = [
+      { id: "qr1", label: "QR 1 — Primary UPI", upiId: "cafe66.qr1@okaxis", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 1" },
+      { id: "qr2", label: "QR 2 — Secondary UPI", upiId: "cafe66.qr2@ybl", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 2" },
+      { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3" },
+      { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4" }
     ];
 
-    let unlocked = sessionStorage.getItem("cafe66_admin_auth") === "1";
-    let activeTab = "products";
-    let state = null;
-    let lastPushAtMs = 0;
+    let adminState = null;
+    let activeTab = "users";
+    let lastPushMs = 0;
 
-    const formDrafts = {
-      sharedProductPhoto: "",
-      daily: { name: "", price: "", profit: "", days: "", photoUrl: "" },
-      vip: { name: "", price: "", profit: "", days: "", photoUrl: "" },
-      special: { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" },
-      limits: { "Daily-Product": null, "VIP-Product": null, "Daily Specials": null },
-      qrs: null,
-      settings: null,
-      userPass: {},
-      userBonus: {}
-    };
-
-    function showToast(msg) {
+    function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.style.display = "block";
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
     }
 
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
-    function formatInr(v) {
+    function fmt(v) {
       return Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function normalizeFourQrs(list) {
-      const arr = Array.isArray(list) ? list.slice(0, 4) : [];
-      return DEFAULT_FOUR_QRS.map((def, idx) => {
-        const item = arr[idx] || {};
-        return {
-          id: def.id,
-          label: typeof item.label === "string" && item.label.trim() ? item.label : def.label,
-          upiId: typeof item.upiId === "string" && item.upiId.trim() ? item.upiId.trim() : def.upiId,
-          holder: typeof item.holder === "string" && item.holder.trim() ? item.holder : def.holder,
-          active: typeof item.active === "boolean" ? item.active : def.active,
-          qrPhotoUrl: typeof item.qrPhotoUrl === "string" ? item.qrPhotoUrl : "",
-          note: typeof item.note === "string" ? item.note : def.note
-        };
-      });
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    function computeSig(s) {
-      const core = JSON.stringify({
-        siteActive: Boolean(s.settings && s.settings.siteActive),
-        securityLocked: Boolean(s.settings && s.settings.securityLocked),
-        users: (s.users || []).map(u => [u.id, Number(u.walletBalance || 0), Boolean(u.frozen)]),
-        products: (s.products || []).map(p => [p.id, Number(p.price || 0), Number(p.dailyProfit || 0), Number(p.days || p.hoursTotal || 0)]),
-        deposits: (s.deposits || []).map(d => [d.id, d.utr, Number(d.amount || 0), d.status]),
-        withdrawals: (s.withdrawals || []).map(w => [w.id, Number(w.amount || 0), w.status]),
-        orders: (s.orders || []).map(o => [o.id, Number(o.amount || 0), Number(o.accruedProfit || 0), Number(o.daysElapsed || o.hoursElapsed || 0), o.claimed])
-      }) + "|" + SALT;
-      let h = 2166136261;
-      for (let i = 0; i < core.length; i++) { h ^= core.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return "SIG_" + (h >>> 0).toString(16).padStart(8, "0");
-    }
-
-    function defaultState() {
+    function normalizeAdminState(raw) {
+      const s = raw && typeof raw === "object" ? raw : {};
+      const settings = s.settings && typeof s.settings === "object" ? s.settings : {};
       return {
         settings: {
-          siteActive: true,
-          securityLocked: false,
-          lockReason: "",
-          maintenanceMessage: "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
-          heroPhotoUrl: "",
-          sharedProductPhotoUrl: "",
-          inviteBonusPercent: 12,
-          categoryProductLimits: { "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }
+          siteActive: typeof settings.siteActive === "boolean" ? settings.siteActive : true,
+          securityLocked: Boolean(settings.securityLocked),
+          lockReason: settings.lockReason || "",
+          maintenanceMessage: settings.maintenanceMessage || "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
+          heroPhotoUrl: settings.heroPhotoUrl || "",
+          sharedProductPhotoUrl: settings.sharedProductPhotoUrl || "",
+          inviteBonusPercent: Number(settings.inviteBonusPercent || 12)
         },
-        users: [],
-        sessionUserId: null,
-        products: [],
-        qrGateways: normalizeFourQrs(DEFAULT_FOUR_QRS),
-        deposits: [],
-        withdrawals: [],
-        orders: [],
-        auditLogs: [],
-        stateSig: ""
+        users: Array.isArray(s.users) ? s.users : [],
+        deposits: Array.isArray(s.deposits) ? s.deposits : [],
+        withdrawals: Array.isArray(s.withdrawals) ? s.withdrawals : [],
+        orders: Array.isArray(s.orders) ? s.orders : [],
+        products: Array.isArray(s.products) ? s.products : [],
+        qrGateways: Array.isArray(s.qrGateways) && s.qrGateways.length === 4 ? s.qrGateways : DEFAULT_QRS
       };
     }
 
-    function loadState() {
-      let raw = null;
-      try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if (!raw) return defaultState();
-      try {
-        const parsed = JSON.parse(raw);
-        const merged = Object.assign(defaultState(), parsed, {
-          settings: Object.assign(defaultState().settings, (parsed && parsed.settings) || {})
-        });
-        merged.qrGateways = normalizeFourQrs(merged.qrGateways);
-        return merged;
-      } catch (_) {
-        return defaultState();
-      }
+    function getTerms() {
+      try { return JSON.parse(localStorage.getItem(TERMS_KEY) || "null"); } catch (_) { return null; }
     }
 
-    function getTermsStore() {
+    async function pushAdminState(showOk = true) {
+      lastPushMs = Date.now();
+      adminState = normalizeAdminState(adminState);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...adminState, sessionUserId: null })); } catch (_) {}
       try {
-        const raw = localStorage.getItem(TERMS_CONSENT_KEY);
-        return raw ? JSON.parse(raw) : { version: "v1.0-2026-12", byPhone: {}, history: [] };
-      } catch (_) {
-        return { version: "v1.0-2026-12", byPhone: {}, history: [] };
-      }
-    }
-
-    async function syncBackendPush() {
-      lastPushAtMs = Date.now();
-      try {
-        const sharedState = Object.assign({}, state, { sessionUserId: null });
         const res = await fetch("/api/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ appState: sharedState, termsConsents: getTermsStore() })
+          body: JSON.stringify({ appState: { ...adminState, sessionUserId: null }, termsConsents: getTerms() })
         });
-        if (!res.ok) showToast("Backend sync error (" + res.status + ").");
+        if (!res.ok) return toast("Sync failed (" + res.status + ")");
+        if (showOk) toast("Saved & synced to server!");
       } catch (_) {
-        showToast("Network sync failed.");
+        toast("Network error while syncing.");
       }
     }
 
-    function isUserEditingField() {
-      const el = document.activeElement;
-      if (!el) return false;
-      const tag = (el.tagName || "").toUpperCase();
-      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-    }
-
-    function captureFormDrafts() {
-      const setIfExists = (id, fn) => {
-        const el = document.getElementById(id);
-        if (el) fn(el);
-      };
-      setIfExists("sharedProdPhoto", el => { formDrafts.sharedProductPhoto = el.value; });
-
-      setIfExists("dName", el => { formDrafts.daily.name = el.value; });
-      setIfExists("dPrice", el => { formDrafts.daily.price = el.value; });
-      setIfExists("dProfit", el => { formDrafts.daily.profit = el.value; });
-      setIfExists("dDays", el => { formDrafts.daily.days = el.value; });
-      setIfExists("dPhoto", el => { formDrafts.daily.photoUrl = el.value; });
-
-      setIfExists("vName", el => { formDrafts.vip.name = el.value; });
-      setIfExists("vPrice", el => { formDrafts.vip.price = el.value; });
-      setIfExists("vProfit", el => { formDrafts.vip.profit = el.value; });
-      setIfExists("vDays", el => { formDrafts.vip.days = el.value; });
-      setIfExists("vPhoto", el => { formDrafts.vip.photoUrl = el.value; });
-
-      setIfExists("sName", el => { formDrafts.special.name = el.value; });
-      setIfExists("sPrice", el => { formDrafts.special.price = el.value; });
-      setIfExists("sProfit", el => { formDrafts.special.profit = el.value; });
-      setIfExists("sHoursTotal", el => { formDrafts.special.hoursTotal = el.value; });
-      setIfExists("sDurationHrs", el => { formDrafts.special.durationHours = el.value; });
-      setIfExists("sPhoto", el => { formDrafts.special.photoUrl = el.value; });
-
-      setIfExists("lim_Daily-Product", el => { formDrafts.limits["Daily-Product"] = el.value; });
-      setIfExists("lim_VIP-Product", el => { formDrafts.limits["VIP-Product"] = el.value; });
-      setIfExists("lim_Daily Specials", el => { formDrafts.limits["Daily Specials"] = el.value; });
-
-      if (Array.isArray(formDrafts.qrs)) {
-        formDrafts.qrs.forEach((q, idx) => {
-          setIfExists(`qrLabel_${idx}`, el => { q.label = el.value; });
-          setIfExists(`qrUpi_${idx}`, el => { q.upiId = el.value; });
-          setIfExists(`qrHolder_${idx}`, el => { q.holder = el.value; });
-          setIfExists(`qrPhoto_${idx}`, el => { q.qrPhotoUrl = el.value; });
-          setIfExists(`qrNote_${idx}`, el => { q.note = el.value; });
-          setIfExists(`qrActive_${idx}`, el => { q.active = Boolean(el.checked); });
-        });
-      }
-
-      if (formDrafts.settings) {
-        setIfExists("setHeroPhoto", el => { formDrafts.settings.heroPhotoUrl = el.value; });
-        setIfExists("setInviteBonus", el => { formDrafts.settings.inviteBonusPercent = el.value; });
-        setIfExists("setMaintMsg", el => { formDrafts.settings.maintenanceMessage = el.value; });
-      }
-
-      (state && Array.isArray(state.users) ? state.users : []).forEach(u => {
-        setIfExists(`upass_${u.id}`, el => { formDrafts.userPass[u.id] = el.value; });
-        setIfExists(`ubonus_${u.id}`, el => { formDrafts.userBonus[u.id] = el.value; });
-      });
-    }
-
-    async function syncBackendPull(forceRender = false) {
-      if (!unlocked) return;
-      if (!forceRender && (Date.now() - lastPushAtMs) < 4000) return;
+    async function pullAdminState(force = false) {
+      if (!force && (Date.now() - lastPushMs) < 4000) return;
       try {
         const res = await fetch("/api/state", { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.appState) {
-          const merged = Object.assign(defaultState(), data.appState, {
-            settings: Object.assign(defaultState().settings, (data.appState.settings) || {})
-          });
-          merged.qrGateways = normalizeFourQrs(merged.qrGateways);
-          state = merged;
-          state.stateSig = computeSig(state);
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-          if (forceRender || !isUserEditingField()) render();
+          const incomingUsers = Array.isArray(data.appState.users) ? data.appState.users : [];
+          if (adminState && adminState.users.length > 0 && incomingUsers.length === 0) return;
+          adminState = normalizeAdminState(data.appState);
+          if (!isTypingInAdmin()) renderAdmin();
         }
       } catch (_) {}
     }
 
-    function saveAdminState(msg) {
-      state.qrGateways = normalizeFourQrs(state.qrGateways);
-      state.stateSig = computeSig(state);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-      render();
-      syncBackendPush();
-      if (msg) showToast(msg);
+    function isTypingInAdmin() {
+      const el = document.activeElement;
+      return Boolean(el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA"));
     }
 
-    function compressImageToDataUrl(file, maxW, quality, cb) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = Math.min(1, maxW / (img.width || maxW));
-          const c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round((img.width || maxW) * scale));
-          c.height = Math.max(1, Math.round((img.height || maxW) * scale));
-          const ctx = c.getContext("2d");
-          ctx.drawImage(img, 0, 0, c.width, c.height);
-          cb(c.toDataURL("image/jpeg", quality));
-        };
-        img.onerror = () => cb(reader.result);
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+    async function unlockSite() {
+      adminState.settings.siteActive = true;
+      adminState.settings.securityLocked = false;
+      adminState.settings.lockReason = "";
+      renderAdmin();
+      await pushAdminState(true);
     }
 
-    function handlePhotoFile(input, onLoaded) {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      compressImageToDataUrl(f, 800, 0.78, dataUrl => {
-        onLoaded(dataUrl);
-        showToast("Photo compressed & attached!");
-      });
-    }
-
-    function applySharedPhotoToAllProducts() {
-      captureFormDrafts();
-      const photoUrl = (formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
-      if (!photoUrl) return showToast("Pehle 1 photo upload ya URL enter karein.");
-      state.settings.sharedProductPhotoUrl = photoUrl;
-      state.products = (state.products || []).map(p => Object.assign({}, p, { photoUrl }));
-      saveAdminState(`Same photo applied to all ${state.products.length} products!`);
-    }
-
-    function deleteDeposit(id) {
-      captureFormDrafts();
-      state.deposits = (state.deposits || []).filter(d => d.id !== id);
-      saveAdminState("Deposit entry deleted.");
-    }
-
-    function clearDepositHistory() {
-      captureFormDrafts();
-      state.deposits = [];
-      saveAdminState("All deposit history cleared.");
-    }
-
-    function deleteWithdrawal(id) {
-      captureFormDrafts();
-      state.withdrawals = (state.withdrawals || []).filter(w => w.id !== id);
-      saveAdminState("Withdrawal entry deleted.");
-    }
-
-    function clearWithdrawalHistory() {
-      captureFormDrafts();
-      state.withdrawals = [];
-      saveAdminState("All withdrawal history cleared.");
+    async function toggleSiteActive() {
+      adminState.settings.siteActive = !adminState.settings.siteActive;
+      renderAdmin();
+      await pushAdminState(true);
     }
 
     function changeUserPassword(userId) {
-      captureFormDrafts();
-      const u = (state.users || []).find(x => x.id === userId);
+      const inp = document.getElementById("pw-" + userId);
+      const val = (inp && inp.value || "").trim();
+      if (val.length < 3) return toast("Password must be 3+ chars.");
+      const u = adminState.users.find(x => x.id === userId);
       if (!u) return;
-      const newPass = String(formDrafts.userPass[userId] || "").trim();
-      if (newPass.length < 3) return showToast("Enter new password (minimum 3 characters).");
-      u.password = newPass;
-      formDrafts.userPass[userId] = "";
-      saveAdminState(`Password updated for ${u.publicId || u.phone}!`);
+      u.password = val;
+      inp.value = "";
+      pushAdminState(true);
     }
 
-    function giveUserBonus(userId) {
-      captureFormDrafts();
-      const u = (state.users || []).find(x => x.id === userId);
+    function giveBonus(userId) {
+      const inp = document.getElementById("bn-" + userId);
+      const amt = Number(inp && inp.value || 0);
+      if (!Number.isFinite(amt) || amt <= 0) return toast("Enter valid bonus amount.");
+      const u = adminState.users.find(x => x.id === userId);
       if (!u) return;
-      const bonusAmt = Number(formDrafts.userBonus[userId] || 0);
-      if (!Number.isFinite(bonusAmt) || bonusAmt <= 0) return showToast("Enter valid bonus amount.");
-      u.walletBalance = +(Number(u.walletBalance || 0) + bonusAmt).toFixed(2);
-      u.inviteBonusEarned = +(Number(u.inviteBonusEarned || 0) + bonusAmt).toFixed(2);
-      formDrafts.userBonus[userId] = "";
-      saveAdminState(`₹${formatInr(bonusAmt)} bonus credited to ${u.publicId || u.phone}!`);
+      u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2);
+      inp.value = "";
+      renderAdmin();
+      pushAdminState(true);
     }
 
-    function toggleFreezeUser(userId) {
-      captureFormDrafts();
-      const u = (state.users || []).find(x => x.id === userId);
+    function toggleBan(userId) {
+      const u = adminState.users.find(x => x.id === userId);
       if (!u) return;
-      u.frozen = !Boolean(u.frozen);
-      if (u.frozen && state.sessionUserId === u.id) state.sessionUserId = null;
-      saveAdminState(u.frozen ? `User ${u.publicId || u.phone} banned/frozen.` : `User ${u.publicId || u.phone} unbanned/active.`);
+      u.frozen = !u.frozen;
+      renderAdmin();
+      pushAdminState(true);
     }
 
     function deleteUser(userId) {
-      captureFormDrafts();
-      const u = (state.users || []).find(x => x.id === userId);
-      if (!u) return;
-      state.users = (state.users || []).filter(x => x.id !== userId);
-      state.orders = (state.orders || []).filter(o => o.userId !== userId);
-      state.deposits = (state.deposits || []).filter(d => d.userId !== userId);
-      state.withdrawals = (state.withdrawals || []).filter(w => w.userId !== userId);
-      if (state.sessionUserId === userId) state.sessionUserId = null;
-      delete formDrafts.userPass[userId];
-      delete formDrafts.userBonus[userId];
-      saveAdminState(`User ${u.publicId || u.phone} deleted.`);
+      adminState.users = adminState.users.filter(x => x.id !== userId);
+      renderAdmin();
+      pushAdminState(true);
     }
 
-    function addDailyProduct() {
-      captureFormDrafts();
-      const name = (formDrafts.daily.name || "").trim();
-      const price = Number(formDrafts.daily.price || 0);
-      const dailyProfit = Number(formDrafts.daily.profit || 0);
-      const days = Math.max(1, parseInt(formDrafts.daily.days || "1", 10) || 1);
-      const photoUrl = (formDrafts.daily.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
-      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Plan Name, Price & Daily Profit.");
-      state.products = state.products || [];
-      state.products.unshift({ id: "p-d-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily-Product", name, price, dailyProfit, days, badge: "Daily Plan", photoUrl, createdAt: new Date().toISOString() });
-      formDrafts.daily = { name: "", price: "", profit: "", days: "", photoUrl: "" };
-      saveAdminState("Daily plan added (unlimited enabled)!");
-    }
-
-    function addVipProduct() {
-      captureFormDrafts();
-      const name = (formDrafts.vip.name || "").trim();
-      const price = Number(formDrafts.vip.price || 0);
-      const dailyProfit = Number(formDrafts.vip.profit || 0);
-      const days = Math.max(1, parseInt(formDrafts.vip.days || "1", 10) || 1);
-      const photoUrl = (formDrafts.vip.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
-      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid VIP Plan Name, Price & Daily Profit.");
-      state.products = state.products || [];
-      state.products.unshift({ id: "p-v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "VIP-Product", name, price, dailyProfit, days, badge: "VIP Plan", photoUrl, createdAt: new Date().toISOString() });
-      formDrafts.vip = { name: "", price: "", profit: "", days: "", photoUrl: "" };
-      saveAdminState("VIP plan added (unlimited enabled)!");
-    }
-
-    function addSpecialProduct() {
-      captureFormDrafts();
-      const name = (formDrafts.special.name || "").trim();
-      const price = Number(formDrafts.special.price || 0);
-      const dailyProfit = Number(formDrafts.special.profit || 0);
-      const hoursTotal = Math.max(1, parseInt(formDrafts.special.hoursTotal || "12", 10) || 12);
-      const durationHours = Math.max(1, parseInt(formDrafts.special.durationHours || "2", 10) || 2);
-      const photoUrl = (formDrafts.special.photoUrl || formDrafts.sharedProductPhoto || state.settings.sharedProductPhotoUrl || "").trim();
-      if (!name || price <= 0 || dailyProfit <= 0) return showToast("Enter valid Special Name, Price & Cycle Profit.");
-      state.products = state.products || [];
-      state.products.unshift({ id: "p-s-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5), category: "Daily Specials", name, price, dailyProfit, hoursTotal, badge: "Flash Special", photoUrl, allowedPhones: [], durationValue: durationHours, durationUnit: "hours", activeUntilMs: Date.now() + durationHours * CYCLE_HOUR_MS, createdAt: new Date().toISOString() });
-      formDrafts.special = { name: "", price: "", profit: "", hoursTotal: "12", durationHours: "2", photoUrl: "" };
-      saveAdminState("Daily special added (unlimited enabled)!");
-    }
-
-    function deleteProduct(productId) {
-      captureFormDrafts();
-      state.products = (state.products || []).filter(p => p.id !== productId);
-      saveAdminState("Product deleted.");
-    }
-
-    function setCategoryLimit(category, val) {
-      captureFormDrafts();
-      const clean = Math.max(0, parseInt(val || "0", 10) || 0);
-      state.settings.categoryProductLimits = state.settings.categoryProductLimits || {};
-      state.settings.categoryProductLimits[category] = clean;
-      formDrafts.limits[category] = null;
-      saveAdminState(category + " limit set to " + (clean === 0 ? "Unlimited" : clean));
-    }
-
-    function saveQrGateways() {
-      captureFormDrafts();
-      if (!Array.isArray(formDrafts.qrs)) return;
-      state.qrGateways = normalizeFourQrs(formDrafts.qrs);
-      formDrafts.qrs = null;
-      saveAdminState("All 4 QR gateways saved & synced!");
-    }
-
-    function savePlatformSettings() {
-      captureFormDrafts();
-      if (!formDrafts.settings) return;
-      const bonusNum = Math.min(15, Math.max(10, Number(formDrafts.settings.inviteBonusPercent || 12) || 12));
-      state.settings.heroPhotoUrl = (formDrafts.settings.heroPhotoUrl || "").trim();
-      state.settings.inviteBonusPercent = bonusNum;
-      state.settings.maintenanceMessage = (formDrafts.settings.maintenanceMessage || "").trim() || defaultState().settings.maintenanceMessage;
-      formDrafts.settings = null;
-      saveAdminState("Platform settings saved!");
-    }
-
-    function toggleSiteLock() {
-      captureFormDrafts();
-      state.settings.siteActive = !state.settings.siteActive;
-      saveAdminState(state.settings.siteActive ? "Website is now ACTIVE." : "Website set to OFFLINE.");
-    }
-
-    function approveDeposit(id) {
-      captureFormDrafts();
-      const d = (state.deposits || []).find(x => x.id === id);
-      if (!d || d.status !== "PENDING") return;
-      d.status = "APPROVED";
-      const u = (state.users || []).find(x => x.id === d.userId);
-      if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2);
-      saveAdminState("Deposit approved & balance credited.");
-    }
-
-    function rejectDeposit(id) {
-      captureFormDrafts();
-      const d = (state.deposits || []).find(x => x.id === id);
-      if (!d || d.status !== "PENDING") return;
-      d.status = "REJECTED";
-      saveAdminState("Deposit rejected.");
-    }
-
-    function approveWithdrawal(id) {
-      captureFormDrafts();
-      const w = (state.withdrawals || []).find(x => x.id === id);
-      if (!w || w.status !== "PENDING") return;
-      w.status = "APPROVED";
-      saveAdminState("Withdrawal approved.");
-    }
-
-    function rejectWithdrawal(id) {
-      captureFormDrafts();
-      const w = (state.withdrawals || []).find(x => x.id === id);
-      if (!w || w.status !== "PENDING") return;
-      w.status = "REJECTED";
-      const u = (state.users || []).find(x => x.id === w.userId);
-      if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2);
-      saveAdminState("Withdrawal rejected & refunded to wallet.");
-    }
-
-    function unlockAdmin() {
-      const pass = (document.getElementById("adminPassInput").value || "").trim();
-      if (pass !== ADMIN_PASSCODE) return showToast("Incorrect admin passcode.");
-      unlocked = true;
-      sessionStorage.setItem("cafe66_admin_auth", "1");
-      state = loadState();
-      render();
-      syncBackendPull(true);
-    }
-
-    function render() {
-      if (!unlocked) {
-        document.getElementById("root").innerHTML = `
-          <div class="lock-screen">
-            <h3 style="margin-top:0;">CAFE66 Admin Login</h3>
-            <p class="muted">Enter admin passcode to manage users, deposits, withdrawals, QRs &amp; products.</p>
-            <label>Passcode</label>
-            <input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')unlockAdmin()" />
-            <div style="margin-top:12px;"><button class="btn" style="width:100%;" onclick="unlockAdmin()">Unlock Admin Panel</button></div>
-          </div>`;
-        return;
+    function setDepositStatus(depId, status) {
+      const d = adminState.deposits.find(x => x.id === depId);
+      if (!d || d.status === status) return;
+      if (status === "APPROVED" && d.status !== "APPROVED") {
+        const u = adminState.users.find(x => x.id === d.userId);
+        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2);
       }
+      d.status = status;
+      renderAdmin();
+      pushAdminState(true);
+    }
 
-      captureFormDrafts();
-      if (!state) state = loadState();
-      const s = Object.assign(defaultState().settings, state.settings || {});
-      const limits = Object.assign({ "Daily-Product": 0, "VIP-Product": 0, "Daily Specials": 0 }, s.categoryProductLimits || {});
-      if (!formDrafts.sharedProductPhoto && s.sharedProductPhotoUrl) formDrafts.sharedProductPhoto = s.sharedProductPhotoUrl;
-      const qrs = normalizeFourQrs(state.qrGateways);
-      if (!Array.isArray(formDrafts.qrs)) formDrafts.qrs = qrs.map(x => Object.assign({}, x));
-      if (!formDrafts.settings) formDrafts.settings = { heroPhotoUrl: s.heroPhotoUrl || "", inviteBonusPercent: s.inviteBonusPercent || 12, maintenanceMessage: s.maintenanceMessage || "" };
+    function setWithdrawalStatus(wdId, status) {
+      const w = adminState.withdrawals.find(x => x.id === wdId);
+      if (!w || w.status === status) return;
+      if (status === "REJECTED" && w.status === "PENDING") {
+        const u = adminState.users.find(x => x.id === w.userId);
+        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2);
+      }
+      w.status = status;
+      renderAdmin();
+      pushAdminState(true);
+    }
 
-      const users = state.users || [];
-      const deposits = state.deposits || [];
-      const withdrawals = state.withdrawals || [];
-      const products = state.products || [];
+    function addProduct() {
+      const name = (document.getElementById("pName").value || "").trim();
+      const category = document.getElementById("pCat").value;
+      const price = Number(document.getElementById("pPrice").value || 0);
+      const dailyProfit = Number(document.getElementById("pProfit").value || 0);
+      const days = Math.max(1, Number(document.getElementById("pDays").value || 10));
+      if (!name || price <= 0 || dailyProfit <= 0) return toast("Fill product name, price & daily profit.");
+      adminState.products.unshift({
+        id: "p-" + Date.now(),
+        category, name, price, dailyProfit, days,
+        badge: category, photoUrl: "", createdAt: new Date().toISOString()
+      });
+      renderAdmin();
+      pushAdminState(true);
+    }
 
-      let bodyHtml = "";
+    function deleteProduct(id) {
+      adminState.products = adminState.products.filter(p => p.id !== id);
+      renderAdmin();
+      pushAdminState(true);
+    }
+
+    function saveQr(idx) {
+      const q = adminState.qrGateways[idx];
+      if (!q) return;
+      q.upiId = (document.getElementById("qr-upi-" + idx).value || "").trim();
+      q.holder = (document.getElementById("qr-holder-" + idx).value || "").trim();
+      q.active = document.getElementById("qr-active-" + idx).value === "true";
+      pushAdminState(true);
+    }
+
+    function saveSettings() {
+      adminState.settings.heroPhotoUrl = (document.getElementById("setHero").value || "").trim();
+      adminState.settings.sharedProductPhotoUrl = (document.getElementById("setSharedPhoto").value || "").trim();
+      adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12);
+      adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim();
+      pushAdminState(true);
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      a.click();
+      toast("Backup downloaded!");
+    }
+
+    function renderAdmin() {
+      if (!adminState) return;
+      const s = adminState.settings;
+      const isOnline = s.siteActive && !s.securityLocked;
+      document.getElementById("heroBar").innerHTML = `
+        <span class="status-pill ${isOnline ? "live" : ""}">${isOnline ? "ONLINE" : (s.securityLocked ? "LOCKED" : "OFFLINE")}</span>
+        ${!isOnline ? `<button class="btn ok" onclick="unlockSite()">Unlock</button>` : `<button class="btn soft" onclick="toggleSiteActive()">Set Maintenance</button>`}
+        <button class="btn soft" onclick="pullAdminState(true)">Refresh Server</button>
+        <button class="btn soft" onclick="exportBackup()">Export JSON Backup</button>
+      `;
+
+      const tabs = [
+        ["overview", "Overview"],
+        ["users", `Users (${adminState.users.length})`],
+        ["deposits", `Deposits (${adminState.deposits.length})`],
+        ["withdrawals", `Withdrawals (${adminState.withdrawals.length})`],
+        ["products", "Products (Unlimited)"],
+        ["qrs", "QR Gateways (4)"],
+        ["settings", "Settings"]
+      ];
+      document.getElementById("tabsBar").innerHTML = tabs.map(([k, lbl]) =>
+        `<button class="tab ${activeTab === k ? "active" : ""}" onclick="activeTab='${k}';renderAdmin()">${lbl}</button>`
+      ).join("");
+
+      const root = document.getElementById("viewRoot");
       if (activeTab === "overview") {
-        bodyHtml = `
-          <div class="grid3">
-            <div class="card"><div class="muted">Total Users</div><div style="font-size:22px;font-weight:800;">${users.length}</div></div>
-            <div class="card"><div class="muted">Total Products</div><div style="font-size:22px;font-weight:800;">${products.length}</div></div>
-            <div class="card"><div class="muted">Pending Deposits</div><div style="font-size:22px;font-weight:800;">${deposits.filter(d => d.status === "PENDING").length}</div></div>
-          </div>`;
+        const totalBal = adminState.users.reduce((a, u) => a + Number(u.walletBalance || 0), 0);
+        root.innerHTML = `<div class="card"><div class="grid3">
+          <div class="stat"><div class="stat-lbl">Total Users</div><div class="stat-val">${adminState.users.length}</div></div>
+          <div class="stat"><div class="stat-lbl">Total Wallet Balance</div><div class="stat-val">₹${fmt(totalBal)}</div></div>
+          <div class="stat"><div class="stat-lbl">Active Orders</div><div class="stat-val">${adminState.orders.length}</div></div>
+        </div></div>`;
       } else if (activeTab === "users") {
-        bodyHtml = `<div class="card"><h3 style="margin-top:0;">Users (${users.length})</h3>${users.map(u => {
-          const passDraft = formDrafts.userPass[u.id] !== undefined ? formDrafts.userPass[u.id] : "";
-          const bonusDraft = formDrafts.userBonus[u.id] !== undefined ? formDrafts.userBonus[u.id] : "";
-          return `
-          <div class="item-box">
+        root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `
+          <div class="item">
             <div class="row">
-              <div>
-                <b>${escapeHtml(u.publicId || u.id)} • +91 ${escapeHtml(u.phone)}</b>
-                <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED / FROZEN" : "ACTIVE"}</span>
-              </div>
-              <span class="badge b-ok">₹${formatInr(u.walletBalance)}</span>
+              <div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div>
+              <strong>₹${fmt(u.walletBalance)}</strong>
             </div>
-            <div class="muted" style="margin-top:4px;">Joined: ${escapeHtml(u.joinedAt || "")} • Ref: ${escapeHtml(u.referredBy || "—")} • Bonus Earned: ₹${formatInr(u.inviteBonusEarned || 0)}</div>
-            <div class="user-ctrl-grid">
+            <div class="muted">Joined: ${esc(u.joinedAt || "—")} • Ref: ${esc(u.referredBy || "—")} • Bonus Earned: ₹${fmt(u.inviteBonusEarned)}</div>
+            <div class="grid2">
               <div>
                 <label>Change User Password</label>
-                <div class="row">
-                  <input id="upass_${u.id}" type="text" value="${escapeHtml(passDraft)}" oninput="formDrafts.userPass['${u.id}']=this.value" placeholder="New password (3+ chars)" style="flex:1;min-width:140px;" />
-                  <button type="button" class="btn secondary" onclick="changeUserPassword('${u.id}')">Change Password</button>
-                </div>
+                <div class="row"><input id="pw-${esc(u.id)}" placeholder="New password (3+ chars)" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change Password</button></div>
               </div>
               <div>
                 <label>Give Bonus (₹)</label>
-                <div class="row">
-                  <input id="ubonus_${u.id}" type="number" min="1" value="${escapeHtml(bonusDraft)}" oninput="formDrafts.userBonus['${u.id}']=this.value" placeholder="Bonus amount (e.g. 50)" style="flex:1;min-width:120px;" />
-                  <button type="button" class="btn" onclick="giveUserBonus('${u.id}')">Give Bonus</button>
-                </div>
+                <div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="Bonus amount (e.g. 50)" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Give Bonus</button></div>
               </div>
             </div>
-            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn secondary" onclick="toggleFreezeUser('${u.id}')">${u.frozen ? "Unban User" : "Ban User"}</button>
-              <button type="button" class="btn danger" onclick="deleteUser('${u.id}')">Delete User</button>
+            <div style="margin-top:10px;display:flex;gap:8px;">
+              <button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban User" : "Ban User"}</button>
+              <button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete User</button>
             </div>
-          </div>`;
-        }).join("") || `<div class="muted">No registered users yet.</div>`}</div>`;
+          </div>
+        `).join("") || `<div class="muted">No users found.</div>`) + `</div>`;
       } else if (activeTab === "deposits") {
-        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Deposits (${deposits.length})</h3>${deposits.length ? `<button type="button" class="btn danger" onclick="clearDepositHistory()">Clear All Deposits</button>` : ""}</div>${deposits.map(d => `
-          <div class="item-box">
-            <div class="row"><b>₹${formatInr(d.amount)} • UTR: ${escapeHtml(d.utr)}</b><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
-            <div class="muted">User: ${escapeHtml(d.userId)} • Sender: ${escapeHtml(d.senderName)} • ${escapeHtml(d.qrLabel || "")}</div>
-            ${d.screenshot ? `<img class="qr-preview" src="${escapeHtml(d.screenshot)}" alt="Receipt" />` : ""}
-            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-              ${d.status === "PENDING" ? `<button type="button" class="btn" onclick="approveDeposit('${d.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectDeposit('${d.id}')">Reject</button>` : ""}
-              <button type="button" class="btn ghost" onclick="deleteDeposit('${d.id}')">Delete Entry</button>
+        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => `
+          <div class="item">
+            <div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
+            <div class="muted">User: ${esc(d.userId)} • Sender: ${esc(d.senderName)} • ${esc(d.qrLabel || "")}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button>
+              <button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button>
             </div>
-          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No deposits found.</div>`}</div>`;
+          </div>
+        `).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
       } else if (activeTab === "withdrawals") {
-        bodyHtml = `<div class="card"><div class="row"><h3 style="margin:0;">Withdrawals (${withdrawals.length})</h3>${withdrawals.length ? `<button type="button" class="btn danger" onclick="clearWithdrawalHistory()">Clear All Withdrawals</button>` : ""}</div>${withdrawals.map(w => `
-          <div class="item-box">
-            <div class="row"><b>₹${formatInr(w.amount)} (Net ₹${formatInr(w.netPayout)})</b><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
-            <div class="muted">${escapeHtml(w.method)} • ${escapeHtml(w.dest)}</div>
-            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
-              ${w.status === "PENDING" ? `<button type="button" class="btn" onclick="approveWithdrawal('${w.id}')">Approve</button><button type="button" class="btn danger" onclick="rejectWithdrawal('${w.id}')">Reject &amp; Refund</button>` : ""}
-              <button type="button" class="btn ghost" onclick="deleteWithdrawal('${w.id}')">Delete Entry</button>
+        root.innerHTML = `<div class="card"><h2>Withdrawals (${adminState.withdrawals.length})</h2>` + (adminState.withdrawals.map(w => `
+          <div class="item">
+            <div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
+            <div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;">
+              <button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button>
+              <button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button>
             </div>
-          </div>`).join("") || `<div class="muted" style="margin-top:8px;">No withdrawals found.</div>`}</div>`;
+          </div>
+        `).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
+      } else if (activeTab === "products") {
+        root.innerHTML = `<div class="card"><h2>Add Product</h2>
+          <div class="grid2">
+            <div><label>Name</label><input id="pName" placeholder="VIP Roast Plan" /></div>
+            <div><label>Category</label><select id="pCat"><option>Daily-Product</option><option>VIP-Product</option><option>Daily Specials</option></select></div>
+            <div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="3000" /></div>
+            <div><label>Daily Profit (₹)</label><input id="pProfit" type="number" placeholder="260" /></div>
+            <div><label>Days</label><input id="pDays" type="number" value="25" /></div>
+          </div>
+          <div style="margin-top:10px;"><button class="btn" onclick="addProduct()">Add Plan</button></div>
+        </div><div class="card"><h2>Products (${adminState.products.length})</h2>` + adminState.products.map(p => `
+          <div class="item"><div class="row"><div><strong>${esc(p.name)}</strong> <span class="badge b-warn">${esc(p.category)}</span><div class="muted">₹${fmt(p.price)} • Daily ₹${fmt(p.dailyProfit)} • ${p.days || p.hoursTotal || 1}</div></div><button class="btn bad" onclick="deleteProduct('${esc(p.id)}')">Delete</button></div></div>
+        `).join("") + `</div>`;
       } else if (activeTab === "qrs") {
-        bodyHtml = `
-          <div class="card">
-            <div class="row"><h3 style="margin:0;">Manage 4 Recharge QR Gateways</h3><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
-            <div class="grid2" style="margin-top:10px;">
-              ${formDrafts.qrs.map((q, idx) => `
-                <div class="item-box">
-                  <div class="row"><b>${escapeHtml(q.id.toUpperCase())}</b><label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input id="qrActive_${idx}" type="checkbox" ${q.active ? "checked" : ""} onchange="formDrafts.qrs[${idx}].active=this.checked" style="width:auto;" /> Active</label></div>
-                  <label>Label</label><input id="qrLabel_${idx}" value="${escapeHtml(q.label)}" oninput="formDrafts.qrs[${idx}].label=this.value" />
-                  <label>UPI ID</label><input id="qrUpi_${idx}" value="${escapeHtml(q.upiId)}" oninput="formDrafts.qrs[${idx}].upiId=this.value" />
-                  <label>Holder Name</label><input id="qrHolder_${idx}" value="${escapeHtml(q.holder)}" oninput="formDrafts.qrs[${idx}].holder=this.value" />
-                  <label>QR Photo URL / Data</label><input id="qrPhoto_${idx}" value="${escapeHtml(q.qrPhotoUrl)}" oninput="formDrafts.qrs[${idx}].qrPhotoUrl=this.value" />
-                  <label>Upload QR Image</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.qrs[${idx}].qrPhotoUrl = url; const inp = document.getElementById('qrPhoto_${idx}'); if (inp) inp.value = url; })" />
-                  <label>Note</label><input id="qrNote_${idx}" value="${escapeHtml(q.note)}" oninput="formDrafts.qrs[${idx}].note=this.value" />
-                  ${q.qrPhotoUrl ? `<img class="qr-preview" src="${escapeHtml(q.qrPhotoUrl)}" alt="QR Preview" />` : ""}
-                </div>
-              `).join("")}
+        root.innerHTML = `<div class="card"><h2>4 QR Gateways</h2>` + adminState.qrGateways.map((q, i) => `
+          <div class="item">
+            <strong>${esc(q.label)}</strong>
+            <div class="grid2">
+              <div><label>UPI ID</label><input id="qr-upi-${i}" value="${esc(q.upiId)}" /></div>
+              <div><label>Holder</label><input id="qr-holder-${i}" value="${esc(q.holder)}" /></div>
+              <div><label>Active</label><select id="qr-active-${i}"><option value="true" ${q.active ? "selected" : ""}>Active</option><option value="false" ${!q.active ? "selected" : ""}>Disabled</option></select></div>
             </div>
-            <div style="margin-top:12px;"><button type="button" class="btn" onclick="saveQrGateways()">Save All 4 QRs</button></div>
-          </div>`;
-      } else if (activeTab === "settings") {
-        bodyHtml = `
-          <div class="card">
-            <h3 style="margin-top:0;">Platform Settings</h3>
-            <label>Hero / Banner Photo URL</label>
-            <input id="setHeroPhoto" value="${escapeHtml(formDrafts.settings.heroPhotoUrl)}" oninput="formDrafts.settings.heroPhotoUrl=this.value" placeholder="https://..." />
-            <label>Upload Hero / Banner Photo</label>
-            <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.settings.heroPhotoUrl = url; const inp = document.getElementById('setHeroPhoto'); if (inp) inp.value = url; })" />
-            <label>Invite Bonus % (10–15)</label>
-            <input id="setInviteBonus" type="number" min="10" max="15" value="${escapeHtml(formDrafts.settings.inviteBonusPercent)}" oninput="formDrafts.settings.inviteBonusPercent=this.value" />
-            <label>Maintenance Message</label>
-            <input id="setMaintMsg" value="${escapeHtml(formDrafts.settings.maintenanceMessage)}" oninput="formDrafts.settings.maintenanceMessage=this.value" />
-            <div style="margin-top:12px;"><button type="button" class="btn" onclick="savePlatformSettings()">Save Settings</button></div>
-          </div>`;
+            <div style="margin-top:10px;"><button class="btn" onclick="saveQr(${i})">Save QR</button></div>
+          </div>
+        `).join("") + `</div>`;
       } else {
-        const dailyPlans = products.filter(p => p.category === "Daily-Product");
-        const vipPlans = products.filter(p => p.category === "VIP-Product");
-        const specialPlans = products.filter(p => p.category === "Daily Specials");
-        const dLimVal = formDrafts.limits["Daily-Product"] !== null ? formDrafts.limits["Daily-Product"] : limits["Daily-Product"];
-        const vLimVal = formDrafts.limits["VIP-Product"] !== null ? formDrafts.limits["VIP-Product"] : limits["VIP-Product"];
-        const sLimVal = formDrafts.limits["Daily Specials"] !== null ? formDrafts.limits["Daily Specials"] : limits["Daily Specials"];
-
-        bodyHtml = `
-          <div class="card">
-            <div class="row">
-              <div>
-                <h3 style="margin:0;">Shared Product Photo (1 Photo → All Products)</h3>
-                <div class="muted">Ek photo select karein—sabhi existing aur naye products par wahi photo lag jaayegi.</div>
-              </div>
-              <button type="button" class="btn" onclick="applySharedPhotoToAllProducts()">Apply to All Products (${products.length})</button>
-            </div>
-            <div class="grid2" style="margin-top:8px;">
-              <div>
-                <label>Upload 1 Photo (Auto-Compressed)</label>
-                <input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.sharedProductPhoto = url; state.settings.sharedProductPhotoUrl = url; const inp = document.getElementById('sharedProdPhoto'); if (inp) inp.value = url; })" />
-              </div>
-              <div>
-                <label>Or Photo URL</label>
-                <input id="sharedProdPhoto" value="${escapeHtml(formDrafts.sharedProductPhoto)}" oninput="formDrafts.sharedProductPhoto=this.value;state.settings.sharedProductPhotoUrl=this.value" placeholder="https://..." />
-              </div>
-            </div>
-            ${formDrafts.sharedProductPhoto ? `<img class="qr-preview" src="${escapeHtml(formDrafts.sharedProductPhoto)}" alt="Shared Product Photo" />` : ""}
-          </div>
-
-          <div class="grid3">
-            <div class="card">
-              <h3 style="margin-top:0;">Add Daily-Product</h3>
-              <label>Plan Name</label><input id="dName" value="${escapeHtml(formDrafts.daily.name)}" oninput="formDrafts.daily.name=this.value" placeholder="Morning Roast Daily" />
-              <label>Price (₹)</label><input id="dPrice" type="number" value="${escapeHtml(formDrafts.daily.price)}" oninput="formDrafts.daily.price=this.value" placeholder="800" />
-              <label>Daily Profit (₹)</label><input id="dProfit" type="number" value="${escapeHtml(formDrafts.daily.profit)}" oninput="formDrafts.daily.profit=this.value" placeholder="120" />
-              <label>Days</label><input id="dDays" type="number" value="${escapeHtml(formDrafts.daily.days)}" oninput="formDrafts.daily.days=this.value" placeholder="10" />
-              <label>Custom Photo URL (Optional)</label><input id="dPhoto" value="${escapeHtml(formDrafts.daily.photoUrl)}" oninput="formDrafts.daily.photoUrl=this.value" placeholder="Uses shared photo if empty" />
-              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.daily.photoUrl = url; const inp = document.getElementById('dPhoto'); if (inp) inp.value = url; })" />
-              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addDailyProduct()">Add Daily Plan</button></div>
-            </div>
-
-            <div class="card">
-              <h3 style="margin-top:0;">Add VIP-Product</h3>
-              <label>Plan Name</label><input id="vName" value="${escapeHtml(formDrafts.vip.name)}" oninput="formDrafts.vip.name=this.value" placeholder="Estate Reserve VIP" />
-              <label>Price (₹)</label><input id="vPrice" type="number" value="${escapeHtml(formDrafts.vip.price)}" oninput="formDrafts.vip.price=this.value" placeholder="3000" />
-              <label>Daily Profit (₹)</label><input id="vProfit" type="number" value="${escapeHtml(formDrafts.vip.profit)}" oninput="formDrafts.vip.profit=this.value" placeholder="450" />
-              <label>Days</label><input id="vDays" type="number" value="${escapeHtml(formDrafts.vip.days)}" oninput="formDrafts.vip.days=this.value" placeholder="15" />
-              <label>Custom Photo URL (Optional)</label><input id="vPhoto" value="${escapeHtml(formDrafts.vip.photoUrl)}" oninput="formDrafts.vip.photoUrl=this.value" placeholder="Uses shared photo if empty" />
-              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.vip.photoUrl = url; const inp = document.getElementById('vPhoto'); if (inp) inp.value = url; })" />
-              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addVipProduct()">Add VIP Plan</button></div>
-            </div>
-
-            <div class="card">
-              <h3 style="margin-top:0;">Add Daily Specials</h3>
-              <label>Plan Name</label><input id="sName" value="${escapeHtml(formDrafts.special.name)}" oninput="formDrafts.special.name=this.value" placeholder="Flash Drop" />
-              <label>Price (₹)</label><input id="sPrice" type="number" value="${escapeHtml(formDrafts.special.price)}" oninput="formDrafts.special.price=this.value" placeholder="600" />
-              <label>Cycle Profit (₹)</label><input id="sProfit" type="number" value="${escapeHtml(formDrafts.special.profit)}" oninput="formDrafts.special.profit=this.value" placeholder="140" />
-              <label>Cycle Hrs</label><input id="sHoursTotal" type="number" value="${escapeHtml(formDrafts.special.hoursTotal)}" oninput="formDrafts.special.hoursTotal=this.value" placeholder="12" />
-              <label>Window Hrs</label><input id="sDurationHrs" type="number" value="${escapeHtml(formDrafts.special.durationHours)}" oninput="formDrafts.special.durationHours=this.value" placeholder="2" />
-              <label>Custom Photo URL (Optional)</label><input id="sPhoto" value="${escapeHtml(formDrafts.special.photoUrl)}" oninput="formDrafts.special.photoUrl=this.value" placeholder="Uses shared photo if empty" />
-              <label>Upload Photo</label><input type="file" accept="image/*" onchange="handlePhotoFile(this, url => { formDrafts.special.photoUrl = url; const inp = document.getElementById('sPhoto'); if (inp) inp.value = url; })" />
-              <div style="margin-top:10px;"><button type="button" class="btn" style="width:100%;" onclick="addSpecialProduct()">Add Special</button></div>
-            </div>
-          </div>
-
-          <div class="grid3">
-            <div class="card">
-              <strong>Daily-Product (${dailyPlans.length})</strong>
-              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily-Product"] || "Unlimited"}</b></div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 0)">Unlimited</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily-Product', 3)">Keep 3</button>
-              </div>
-              <div class="row">
-                <input id="lim_Daily-Product" type="number" min="0" value="${escapeHtml(dLimVal)}" oninput="formDrafts.limits['Daily-Product']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('Daily-Product', document.getElementById('lim_Daily-Product').value)">Set</button>
-              </div>
-              <div style="margin-top:10px;">${dailyPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
-            </div>
-
-            <div class="card">
-              <strong>VIP-Product (${vipPlans.length})</strong>
-              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["VIP-Product"] || "Unlimited"}</b></div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 0)">Unlimited</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('VIP-Product', 3)">Keep 3</button>
-              </div>
-              <div class="row">
-                <input id="lim_VIP-Product" type="number" min="0" value="${escapeHtml(vLimVal)}" oninput="formDrafts.limits['VIP-Product']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('VIP-Product', document.getElementById('lim_VIP-Product').value)">Set</button>
-              </div>
-              <div style="margin-top:10px;">${vipPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/day • ${p.days || 1}d</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
-            </div>
-
-            <div class="card">
-              <strong>Daily Specials (${specialPlans.length})</strong>
-              <div class="muted" style="margin:4px 0 8px;">Limit: <b>${limits["Daily Specials"] || "Unlimited"}</b></div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 0)">Unlimited</button>
-                <button type="button" class="btn secondary" onclick="setCategoryLimit('Daily Specials', 3)">Keep 3</button>
-              </div>
-              <div class="row">
-                <input id="lim_Daily Specials" type="number" min="0" value="${escapeHtml(sLimVal)}" oninput="formDrafts.limits['Daily Specials']=this.value" style="width:90px;" />
-                <button type="button" class="btn" onclick="setCategoryLimit('Daily Specials', document.getElementById('lim_Daily Specials').value)">Set</button>
-              </div>
-              <div style="margin-top:10px;">${specialPlans.map(p => `<div class="item-box"><div class="row"><span><b>${escapeHtml(p.name)}</b><br/><span class="muted">₹${formatInr(p.price)} • ₹${formatInr(p.dailyProfit)}/cycle • ${p.hoursTotal || 12}h</span></span><button type="button" class="btn danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div>`).join("")}</div>
-            </div>
-          </div>`;
-      }
-
-      document.getElementById("root").innerHTML = `
-        <div class="wrap">
-          <div class="topbar">
-            <div>
-              <div style="font-weight:800;font-size:17px;">CAFE66 Admin Control Center</div>
-              <div style="font-size:12px;opacity:0.85;">Shared Product Photo • Unlimited Products • Safe Sync • Password Reset • Bonus • Ban/Delete • 4 QRs</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <span class="badge ${s.siteActive ? "b-ok" : "b-bad"}">${s.siteActive ? "WEBSITE ACTIVE" : "OFFLINE"}</span>
-              <button type="button" class="btn secondary" onclick="toggleSiteLock()">${s.siteActive ? "Lock" : "Unlock"}</button>
-            </div>
-          </div>
-
-          <div class="tabs">
-            <button type="button" class="tab-btn ${activeTab === "overview" ? "active" : ""}" onclick="captureFormDrafts();activeTab='overview';render()">Overview</button>
-            <button type="button" class="tab-btn ${activeTab === "users" ? "active" : ""}" onclick="captureFormDrafts();activeTab='users';render()">Users (${users.length})</button>
-            <button type="button" class="tab-btn ${activeTab === "deposits" ? "active" : ""}" onclick="captureFormDrafts();activeTab='deposits';render()">Deposits (${deposits.filter(d => d.status === "PENDING").length})</button>
-            <button type="button" class="tab-btn ${activeTab === "withdrawals" ? "active" : ""}" onclick="captureFormDrafts();activeTab='withdrawals';render()">Withdrawals (${withdrawals.filter(w => w.status === "PENDING").length})</button>
-            <button type="button" class="tab-btn ${activeTab === "products" ? "active" : ""}" onclick="captureFormDrafts();activeTab='products';render()">Products (Unlimited)</button>
-            <button type="button" class="tab-btn ${activeTab === "qrs" ? "active" : ""}" onclick="captureFormDrafts();activeTab='qrs';render()">QR Gateways (4)</button>
-            <button type="button" class="tab-btn ${activeTab === "settings" ? "active" : ""}" onclick="captureFormDrafts();activeTab='settings';render()">Settings</button>
-          </div>
-
-          ${bodyHtml}
+        root.innerHTML = `<div class="card"><h2>Settings</h2>
+          <label>Hero Banner Photo URL</label><input id="setHero" value="${esc(s.heroPhotoUrl)}" />
+          <label>Shared Product Photo URL</label><input id="setSharedPhoto" value="${esc(s.sharedProductPhotoUrl)}" />
+          <label>Invite Bonus % (10–15)</label><input id="setBonus" type="number" value="${esc(s.inviteBonusPercent)}" />
+          <label>Maintenance Message</label><input id="setMaint" value="${esc(s.maintenanceMessage)}" />
+          <div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div>
         </div>`;
+      }
     }
 
-    state = loadState();
-    render();
-    syncBackendPull(true);
-    setInterval(() => { syncBackendPull(false); }, 6000);
+    (async function initAdmin() {
+      try {
+        const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (local) adminState = normalizeAdminState(local);
+      } catch (_) {}
+      if (!adminState) adminState = normalizeAdminState({});
+      renderAdmin();
+      await pullAdminState(true);
+      setInterval(() => pullAdminState(false), 6000);
+    })();
   </script>
 </body>
 </html>
