@@ -58,7 +58,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • Backup/Restore • Safe Sync</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • History Delete • Safe Sync</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -120,7 +120,7 @@
       };
     }
 
-    async function pushAdminState(showOk = true) {
+    async function pushAdminState(showOk = true, extraFlags = {}) {
       if (!adminState) return;
       isSaving = true;
       lastPushMs = Date.now();
@@ -130,7 +130,11 @@
         const res = await fetch("/api/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ appState: { ...adminState, sessionUserId: null }, termsConsents: getTerms() })
+          body: JSON.stringify({
+            appState: { ...adminState, sessionUserId: null },
+            termsConsents: getTerms(),
+            ...extraFlags
+          })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { toast(data.error || ("Sync failed (" + res.status + ")")); await pullAdminState(true); return; }
@@ -168,14 +172,12 @@
       r.onload = async () => { adminState.settings.heroPhotoUrl = String(r.result || ""); renderAdmin(); await pushAdminState(true); toast("Banner updated!"); };
       r.readAsDataURL(f);
     }
-
     function handleSharedProductFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
       r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true); toast("Photo applied to all products!"); };
       r.readAsDataURL(f);
     }
-
     async function saveMediaUrls() {
       const heroUrl = (document.getElementById("heroUrlInp").value || "").trim();
       const sharedUrl = (document.getElementById("sharedUrlInp").value || "").trim();
@@ -184,26 +186,18 @@
       renderAdmin();
       await pushAdminState(true);
     }
-
     function handleQrFile(idx, input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => {
-        adminState.qrGateways[idx].qrPhotoUrl = String(r.result || "");
-        renderAdmin();
-        await pushAdminState(true);
-        toast("QR " + (idx + 1) + " image uploaded!");
-      };
+      r.onload = async () => { adminState.qrGateways[idx].qrPhotoUrl = String(r.result || ""); renderAdmin(); await pushAdminState(true); toast("QR " + (idx + 1) + " image uploaded!"); };
       r.readAsDataURL(f);
     }
-
     async function removeQrImage(idx) {
       adminState.qrGateways[idx].qrPhotoUrl = "";
       renderAdmin();
       await pushAdminState(true);
       toast("QR " + (idx + 1) + " image removed.");
     }
-
     function saveQr(i) {
       const q = adminState.qrGateways[i];
       q.upiId = (document.getElementById("qr-upi-" + i).value || "").trim();
@@ -214,13 +208,13 @@
       renderAdmin();
       pushAdminState(true);
     }
-
     async function unlockSite() { adminState.settings.siteActive = true; adminState.settings.securityLocked = false; adminState.settings.lockReason = ""; renderAdmin(); await pushAdminState(true); }
     async function toggleSiteActive() { adminState.settings.siteActive = !adminState.settings.siteActive; renderAdmin(); await pushAdminState(true); }
     function changeUserPassword(id) { const v = (document.getElementById("pw-" + id).value || "").trim(); if (v.length < 3) return toast("3+ chars required."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.password = v; document.getElementById("pw-" + id).value = ""; pushAdminState(true); }
     function giveBonus(id) { const amt = Number(document.getElementById("bn-" + id).value || 0); if (!(amt > 0)) return toast("Enter valid amount."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2); document.getElementById("bn-" + id).value = ""; renderAdmin(); pushAdminState(true); }
     function toggleBan(id) { const u = adminState.users.find(x => x.id === id); if (!u) return; u.frozen = !u.frozen; renderAdmin(); pushAdminState(true); }
     function deleteUser(id) { if (!confirm("Delete this user?")) return; adminState.users = adminState.users.filter(x => x.id !== id); renderAdmin(); pushAdminState(true); }
+
     function setDepositStatus(id, st) {
       const d = adminState.deposits.find(x => x.id === id);
       if (!d || d.status === st) return;
@@ -233,6 +227,22 @@
       renderAdmin();
       pushAdminState(true);
     }
+    function deleteDeposit(id) {
+      if (!confirm("Delete this deposit record?")) return;
+      adminState.deposits = adminState.deposits.filter(x => x.id !== id);
+      renderAdmin();
+      pushAdminState(true, { replaceDeposits: true });
+    }
+    function clearDeposits(mode) {
+      const label = mode === "all" ? "ALL deposit history" : "processed (APPROVED/REJECTED) deposits";
+      if (!confirm("Clear " + label + "?")) return;
+      adminState.deposits = mode === "all"
+        ? []
+        : adminState.deposits.filter(d => d.status === "PENDING");
+      renderAdmin();
+      pushAdminState(true, { replaceDeposits: true });
+    }
+
     function setWithdrawalStatus(id, st) {
       const w = adminState.withdrawals.find(x => x.id === id);
       if (!w || w.status === st) return;
@@ -245,6 +255,22 @@
       renderAdmin();
       pushAdminState(true);
     }
+    function deleteWithdrawal(id) {
+      if (!confirm("Delete this withdrawal record?")) return;
+      adminState.withdrawals = adminState.withdrawals.filter(x => x.id !== id);
+      renderAdmin();
+      pushAdminState(true, { replaceWithdrawals: true });
+    }
+    function clearWithdrawals(mode) {
+      const label = mode === "all" ? "ALL withdrawal history" : "processed (APPROVED/REJECTED) withdrawals";
+      if (!confirm("Clear " + label + "?")) return;
+      adminState.withdrawals = mode === "all"
+        ? []
+        : adminState.withdrawals.filter(w => w.status === "PENDING");
+      renderAdmin();
+      pushAdminState(true, { replaceWithdrawals: true });
+    }
+
     function addProduct() {
       const name = (document.getElementById("pName").value || "").trim();
       const category = document.getElementById("pCat").value;
@@ -266,7 +292,7 @@
       pushAdminState(true);
     }
     function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
-    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
+    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true, { replaceDeposits: true, replaceWithdrawals: true }); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
     function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
     function submitPasscode() { if ((document.getElementById("adminPassInput").value || "").trim() !== ADMIN_PASSCODE) return toast("Wrong passcode."); try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {} bootPanel(); }
 
@@ -313,17 +339,43 @@
       } else if (activeTab === "orders") {
         root.innerHTML = `<div class="card"><h2>Orders (${adminState.orders.length})</h2>` + (adminState.orders.map(o => `<div class="item"><div class="row"><strong>${esc(o.productName || o.id)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : "ACTIVE"}</span></div><div class="muted">User: ${esc(o.userId)} • Principal ₹${fmt(o.amount)} • Accrued ₹${fmt(o.accruedProfit)} • Claimed Daily ₹${fmt(o.claimedDailyProfit || 0)}</div></div>`).join("") || `<div class="muted">No orders.</div>`) + `</div>`;
       } else if (activeTab === "deposits") {
-        root.innerHTML = `<div class="card"><h2>Deposits (${adminState.deposits.length})</h2>` + (adminState.deposits.map(d => {
+        root.innerHTML = `<div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <h2 style="margin:0;">Deposits (${adminState.deposits.length})</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn soft" onclick="clearDeposits('processed')">Clear Approved/Rejected</button>
+              <button class="btn bad" onclick="clearDeposits('all')">Clear All History</button>
+            </div>
+          </div>` + (adminState.deposits.map(d => {
           const shot = d.screenshot || d.receiptUrl || d.receipt || "";
           return `<div class="item">
             <div class="row"><strong>₹${fmt(d.amount)} • UTR: ${esc(d.utr)}</strong><span class="badge ${d.status === "APPROVED" ? "b-ok" : (d.status === "REJECTED" ? "b-bad" : "b-warn")}">${d.status}</span></div>
             <div class="muted">User: ${esc(d.userId)} • ${esc(d.senderName)} • ${esc(d.qrLabel || "")}</div>
             ${shot ? `<div class="shot-preview"><a href="${esc(shot)}" target="_blank" rel="noopener"><img src="${esc(shot)}" alt="Payment Screenshot" /></a></div>` : `<div class="muted" style="margin-top:6px;">No screenshot uploaded</div>`}
-            <div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ok" onclick="setDepositStatus('${esc(d.id)}','APPROVED')">Approve</button>
+              <button class="btn bad" onclick="setDepositStatus('${esc(d.id)}','REJECTED')">Reject</button>
+              <button class="btn soft" onclick="deleteDeposit('${esc(d.id)}')">Delete</button>
+            </div>
           </div>`;
         }).join("") || `<div class="muted">No deposits.</div>`) + `</div>`;
       } else if (activeTab === "withdrawals") {
-        root.innerHTML = `<div class="card"><h2>Withdrawals (${adminState.withdrawals.length})</h2>` + (adminState.withdrawals.map(w => `<div class="item"><div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div><div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div><div style="margin-top:8px;display:flex;gap:8px;"><button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button><button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button></div></div>`).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
+        root.innerHTML = `<div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <h2 style="margin:0;">Withdrawals (${adminState.withdrawals.length})</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn soft" onclick="clearWithdrawals('processed')">Clear Approved/Rejected</button>
+              <button class="btn bad" onclick="clearWithdrawals('all')">Clear All History</button>
+            </div>
+          </div>` + (adminState.withdrawals.map(w => `<div class="item">
+            <div class="row"><strong>₹${fmt(w.amount)} (Net ₹${fmt(w.netPayout)})</strong><span class="badge ${w.status === "APPROVED" ? "b-ok" : (w.status === "REJECTED" ? "b-bad" : "b-warn")}">${w.status}</span></div>
+            <div class="muted">User: ${esc(w.userId)} • ${esc(w.method)} • ${esc(w.dest)}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ok" onclick="setWithdrawalStatus('${esc(w.id)}','APPROVED')">Approve</button>
+              <button class="btn bad" onclick="setWithdrawalStatus('${esc(w.id)}','REJECTED')">Reject &amp; Refund</button>
+              <button class="btn soft" onclick="deleteWithdrawal('${esc(w.id)}')">Delete</button>
+            </div>
+          </div>`).join("") || `<div class="muted">No withdrawals.</div>`) + `</div>`;
       } else if (activeTab === "products") {
         root.innerHTML = `<div class="card"><h2>Add Product</h2><div class="grid2"><div><label>Name</label><input id="pName" placeholder="VIP Roast Plan" /></div><div><label>Category</label><select id="pCat"><option>Daily-Product</option><option>VIP-Product</option><option>Daily Specials</option></select></div><div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="3000" /></div><div><label>Daily Profit (₹)</label><input id="pProfit" type="number" placeholder="260" /></div><div><label>Days</label><input id="pDays" type="number" value="25" /></div></div><div style="margin-top:10px;"><button class="btn" onclick="addProduct()">Add Plan</button></div></div><div class="card"><h2>Products (${adminState.products.length})</h2>` + adminState.products.map(p => `<div class="item"><div class="row"><div><strong>${esc(p.name)}</strong> <span class="badge b-warn">${esc(p.category)}</span><div class="muted">₹${fmt(p.price)} • Daily ₹${fmt(p.dailyProfit)} • ${p.days || p.hoursTotal || 1}</div></div><button class="btn bad" onclick="deleteProduct('${esc(p.id)}')">Delete</button></div></div>`).join("") + `</div>`;
       } else if (activeTab === "qrs") {
