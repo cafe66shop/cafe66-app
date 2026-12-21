@@ -34,6 +34,8 @@
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 10px; }
     .preview-box { margin-top: 8px; border: 1px dashed #d4bfa9; border-radius: 12px; padding: 8px; background: var(--soft); }
     .preview-box img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 9px; display: block; }
+    .qr-preview { margin-top: 8px; border: 1px dashed #d4bfa9; border-radius: 12px; padding: 8px; background: var(--soft); display: inline-block; }
+    .qr-preview img { width: 140px; height: 140px; object-fit: contain; border-radius: 8px; background: #fff; display: block; }
     .shot-preview { margin-top: 8px; }
     .shot-preview img { max-width: 240px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); display: block; }
     label { display: block; font-size: 12px; font-weight: 700; margin: 8px 0 4px; color: var(--roast-dark); }
@@ -56,7 +58,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • Payment Screenshots • Safe Server Sync • 4 QRs</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • Backup/Restore • Safe Sync</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -75,7 +77,7 @@
     ];
 
     let adminState = null;
-    let activeTab = "media";
+    let activeTab = "overview";
     let isSaving = false;
     let lastPushMs = 0;
     let pollTimer = null;
@@ -103,7 +105,11 @@
           maintenanceMessage: settings.maintenanceMessage || "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
           heroPhotoUrl: settings.heroPhotoUrl || "",
           sharedProductPhotoUrl: settings.sharedProductPhotoUrl || "",
-          inviteBonusPercent: Number(settings.inviteBonusPercent || 12)
+          inviteBonusPercent: Number(settings.inviteBonusPercent || 12),
+          telegramUrl: settings.telegramUrl || "https://t.me/cafe66_official",
+          whatsappUrl: settings.whatsappUrl || "https://chat.whatsapp.com/cafe66_community",
+          supportTelegramUrl: settings.supportTelegramUrl || "https://t.me/cafe66_support",
+          supportWhatsappUrl: settings.supportWhatsappUrl || "https://wa.me/919999999999"
         },
         users: Array.isArray(s.users) ? s.users : [],
         deposits: Array.isArray(s.deposits) ? s.deposits : [],
@@ -179,6 +185,36 @@
       await pushAdminState(true);
     }
 
+    function handleQrFile(idx, input) {
+      const f = input.files && input.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        adminState.qrGateways[idx].qrPhotoUrl = String(r.result || "");
+        renderAdmin();
+        await pushAdminState(true);
+        toast("QR " + (idx + 1) + " image uploaded!");
+      };
+      r.readAsDataURL(f);
+    }
+
+    async function removeQrImage(idx) {
+      adminState.qrGateways[idx].qrPhotoUrl = "";
+      renderAdmin();
+      await pushAdminState(true);
+      toast("QR " + (idx + 1) + " image removed.");
+    }
+
+    function saveQr(i) {
+      const q = adminState.qrGateways[i];
+      q.upiId = (document.getElementById("qr-upi-" + i).value || "").trim();
+      q.holder = (document.getElementById("qr-holder-" + i).value || "").trim();
+      q.active = document.getElementById("qr-active-" + i).value === "true";
+      const urlVal = (document.getElementById("qr-url-" + i).value || "").trim();
+      if (urlVal) q.qrPhotoUrl = urlVal;
+      renderAdmin();
+      pushAdminState(true);
+    }
+
     async function unlockSite() { adminState.settings.siteActive = true; adminState.settings.securityLocked = false; adminState.settings.lockReason = ""; renderAdmin(); await pushAdminState(true); }
     async function toggleSiteActive() { adminState.settings.siteActive = !adminState.settings.siteActive; renderAdmin(); await pushAdminState(true); }
     function changeUserPassword(id) { const v = (document.getElementById("pw-" + id).value || "").trim(); if (v.length < 3) return toast("3+ chars required."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.password = v; document.getElementById("pw-" + id).value = ""; pushAdminState(true); }
@@ -220,8 +256,15 @@
       renderAdmin(); pushAdminState(true);
     }
     function deleteProduct(id) { adminState.products = adminState.products.filter(p => p.id !== id); renderAdmin(); pushAdminState(true); }
-    function saveQr(i) { const q = adminState.qrGateways[i]; q.upiId = (document.getElementById("qr-upi-" + i).value || "").trim(); q.holder = (document.getElementById("qr-holder-" + i).value || "").trim(); q.active = document.getElementById("qr-active-" + i).value === "true"; pushAdminState(true); }
-    function saveSettings() { adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12); adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim(); pushAdminState(true); }
+    function saveSettings() {
+      adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12);
+      adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim();
+      adminState.settings.telegramUrl = (document.getElementById("setTg").value || "").trim();
+      adminState.settings.whatsappUrl = (document.getElementById("setWa").value || "").trim();
+      adminState.settings.supportTelegramUrl = (document.getElementById("setSupTg").value || "").trim();
+      adminState.settings.supportWhatsappUrl = (document.getElementById("setSupWa").value || "").trim();
+      pushAdminState(true);
+    }
     function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
     function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
     function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
@@ -245,6 +288,7 @@
         <button class="btn bad" onclick="logoutAdmin()">Lock Panel</button>
       `;
       const tabs = [
+        ["overview", "Overview"],
         ["media", "Banner & 1-Photo"],
         ["users", `Users (${adminState.users.length})`],
         ["orders", `Orders (${adminState.orders.length})`],
@@ -257,10 +301,15 @@
       document.getElementById("tabsBar").innerHTML = tabs.map(([k, lbl]) => `<button class="tab ${activeTab === k ? "active" : ""}" onclick="activeTab='${k}';renderAdmin()">${lbl}</button>`).join("");
       const root = document.getElementById("viewRoot");
 
-      if (activeTab === "media") {
+      if (activeTab === "overview") {
+        const totalBal = adminState.users.reduce((a, u) => a + Number(u.walletBalance || 0), 0);
+        const pendingDep = adminState.deposits.filter(d => d.status === "PENDING").length;
+        const pendingWd = adminState.withdrawals.filter(w => w.status === "PENDING").length;
+        root.innerHTML = `<div class="card"><h2>Overview</h2><div class="grid3"><div class="stat"><div class="stat-lbl">Total Users</div><div class="stat-val">${adminState.users.length}</div></div><div class="stat"><div class="stat-lbl">Total Wallet Balance</div><div class="stat-val">₹${fmt(totalBal)}</div></div><div class="stat"><div class="stat-lbl">Pending Deposits / WD</div><div class="stat-val">${pendingDep} / ${pendingWd}</div></div></div></div>`;
+      } else if (activeTab === "media") {
         root.innerHTML = `<div class="card"><h2>Banner &amp; Ek Photo Se Saare Products</h2><div class="grid2"><div class="item"><strong>1. Hero / Login Banner</strong><label>Upload Banner Image</label><input type="file" accept="image/*" onchange="handleHeroFile(this)" /><label>Ya Banner Image URL</label><input id="heroUrlInp" value="${esc(s.heroPhotoUrl)}" placeholder="https://..." />${s.heroPhotoUrl ? `<div class="preview-box"><img src="${esc(s.heroPhotoUrl)}" alt="Hero Preview" /></div>` : ""}</div><div class="item"><strong>2. Shared Product Photo (All Products)</strong><label>Upload 1 Photo (Sab Products Par Lagegi)</label><input type="file" accept="image/*" onchange="handleSharedProductFile(this)" /><label>Ya Shared Product Photo URL</label><input id="sharedUrlInp" value="${esc(s.sharedProductPhotoUrl)}" placeholder="https://..." />${s.sharedProductPhotoUrl ? `<div class="preview-box"><img src="${esc(s.sharedProductPhotoUrl)}" alt="Shared Product Preview" /></div>` : ""}</div></div><div style="margin-top:12px;"><button class="btn" onclick="saveMediaUrls()">Save &amp; Apply to All Products</button></div></div>`;
       } else if (activeTab === "users") {
-        root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `<div class="item"><div class="row"><div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div><strong>₹${fmt(u.walletBalance)}</strong></div><div class="grid2"><div><label>Change Password</label><div class="row"><input id="pw-${esc(u.id)}" placeholder="New password" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change</button></div></div><div><label>Give Bonus (₹)</label><div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="50" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Add</button></div></div></div><div style="margin-top:10px;display:flex;gap:8px;"><button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban" : "Ban"}</button><button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete</button></div></div>`).join("") || `<div class="muted">No users.</div>`) + `</div>`;
+        root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `<div class="item"><div class="row"><div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div><strong>₹${fmt(u.walletBalance)}</strong></div><div class="muted">Joined: ${esc(u.joinedAt || "—")} • Ref: ${esc(u.referredBy || "—")} • Bonus Earned: ₹${fmt(u.inviteBonusEarned)}</div><div class="grid2"><div><label>Change Password</label><div class="row"><input id="pw-${esc(u.id)}" placeholder="New password" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change</button></div></div><div><label>Give Bonus (₹)</label><div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="50" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Add</button></div></div></div><div style="margin-top:10px;display:flex;gap:8px;"><button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban" : "Ban"}</button><button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete</button></div></div>`).join("") || `<div class="muted">No users.</div>`) + `</div>`;
       } else if (activeTab === "orders") {
         root.innerHTML = `<div class="card"><h2>Orders (${adminState.orders.length})</h2>` + (adminState.orders.map(o => `<div class="item"><div class="row"><strong>${esc(o.productName || o.id)}</strong><span class="badge ${o.claimed ? "b-ok" : "b-warn"}">${o.claimed ? "CLAIMED" : "ACTIVE"}</span></div><div class="muted">User: ${esc(o.userId)} • Principal ₹${fmt(o.amount)} • Accrued ₹${fmt(o.accruedProfit)} • Claimed Daily ₹${fmt(o.claimedDailyProfit || 0)}</div></div>`).join("") || `<div class="muted">No orders.</div>`) + `</div>`;
       } else if (activeTab === "deposits") {
@@ -278,9 +327,33 @@
       } else if (activeTab === "products") {
         root.innerHTML = `<div class="card"><h2>Add Product</h2><div class="grid2"><div><label>Name</label><input id="pName" placeholder="VIP Roast Plan" /></div><div><label>Category</label><select id="pCat"><option>Daily-Product</option><option>VIP-Product</option><option>Daily Specials</option></select></div><div><label>Price (₹)</label><input id="pPrice" type="number" placeholder="3000" /></div><div><label>Daily Profit (₹)</label><input id="pProfit" type="number" placeholder="260" /></div><div><label>Days</label><input id="pDays" type="number" value="25" /></div></div><div style="margin-top:10px;"><button class="btn" onclick="addProduct()">Add Plan</button></div></div><div class="card"><h2>Products (${adminState.products.length})</h2>` + adminState.products.map(p => `<div class="item"><div class="row"><div><strong>${esc(p.name)}</strong> <span class="badge b-warn">${esc(p.category)}</span><div class="muted">₹${fmt(p.price)} • Daily ₹${fmt(p.dailyProfit)} • ${p.days || p.hoursTotal || 1}</div></div><button class="btn bad" onclick="deleteProduct('${esc(p.id)}')">Delete</button></div></div>`).join("") + `</div>`;
       } else if (activeTab === "qrs") {
-        root.innerHTML = `<div class="card"><h2>4 QR Gateways</h2>` + adminState.qrGateways.map((q, i) => `<div class="item"><strong>${esc(q.label)}</strong><div class="grid2"><div><label>UPI ID</label><input id="qr-upi-${i}" value="${esc(q.upiId)}" /></div><div><label>Holder</label><input id="qr-holder-${i}" value="${esc(q.holder)}" /></div><div><label>Active</label><select id="qr-active-${i}"><option value="true" ${q.active ? "selected" : ""}>Active</option><option value="false" ${!q.active ? "selected" : ""}>Disabled</option></select></div></div><div style="margin-top:10px;"><button class="btn" onclick="saveQr(${i})">Save QR</button></div></div>`).join("") + `</div>`;
+        root.innerHTML = `<div class="card"><h2>4 QR Gateways (Upload QR Photo + UPI ID)</h2>` + adminState.qrGateways.map((q, i) => `
+          <div class="item">
+            <strong>${esc(q.label)}</strong>
+            <div class="grid2">
+              <div><label>UPI ID</label><input id="qr-upi-${i}" value="${esc(q.upiId)}" /></div>
+              <div><label>Holder</label><input id="qr-holder-${i}" value="${esc(q.holder)}" /></div>
+              <div><label>Active</label><select id="qr-active-${i}"><option value="true" ${q.active ? "selected" : ""}>Active</option><option value="false" ${!q.active ? "selected" : ""}>Disabled</option></select></div>
+              <div><label>Upload QR Image</label><input type="file" accept="image/*" onchange="handleQrFile(${i}, this)" /></div>
+              <div><label>Ya QR Image URL</label><input id="qr-url-${i}" value="${esc(q.qrPhotoUrl && !q.qrPhotoUrl.startsWith('data:') ? q.qrPhotoUrl : '')}" placeholder="https://..." /></div>
+            </div>
+            ${q.qrPhotoUrl ? `<div class="qr-preview"><img src="${esc(q.qrPhotoUrl)}" alt="QR ${i + 1}" /></div>` : `<div class="muted" style="margin-top:6px;">No QR image uploaded yet</div>`}
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="saveQr(${i})">Save QR</button>
+              ${q.qrPhotoUrl ? `<button class="btn bad" onclick="removeQrImage(${i})">Remove QR Image</button>` : ""}
+            </div>
+          </div>
+        `).join("") + `</div>`;
       } else {
-        root.innerHTML = `<div class="card"><h2>Settings</h2><label>Invite Bonus % (10–15)</label><input id="setBonus" type="number" value="${esc(s.inviteBonusPercent)}" /><label>Maintenance Message</label><input id="setMaint" value="${esc(s.maintenanceMessage)}" /><div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div></div>`;
+        root.innerHTML = `<div class="card"><h2>Settings</h2>
+          <label>Invite Bonus % (10–15)</label><input id="setBonus" type="number" value="${esc(s.inviteBonusPercent)}" />
+          <label>Maintenance Message</label><input id="setMaint" value="${esc(s.maintenanceMessage)}" />
+          <label>Telegram Channel URL</label><input id="setTg" value="${esc(s.telegramUrl)}" />
+          <label>WhatsApp Group URL</label><input id="setWa" value="${esc(s.whatsappUrl)}" />
+          <label>Support Telegram URL</label><input id="setSupTg" value="${esc(s.supportTelegramUrl)}" />
+          <label>Support WhatsApp URL</label><input id="setSupWa" value="${esc(s.supportWhatsappUrl)}" />
+          <div style="margin-top:12px;"><button class="btn" onclick="saveSettings()">Save Settings</button></div>
+        </div>`;
       }
     }
 
