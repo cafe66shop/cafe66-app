@@ -15,6 +15,16 @@ const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 const STATE_FILE = path.join(DATA_DIR, "cafe66-state.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+app.use(express.static(STATIC_DIR));
+
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(STATIC_DIR, "index.html"));
+});
+
+app.get("/admin", (_req, res) => {
+  res.sendFile(path.join(STATIC_DIR, "admin.html"));
+});
+
 function readDiskState() {
   try {
     if (!fs.existsSync(STATE_FILE)) return { appState: null, termsConsents: null };
