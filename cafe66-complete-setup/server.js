@@ -94,10 +94,14 @@ app.post("/api/state", (req, res) => {
   const existing = disk.appState || {};
   const existingUsers = Array.isArray(existing.users) ? existing.users : [];
   const incomingUsers = Array.isArray(incoming.users) ? incoming.users : [];
-  const hasExplicitUsers = Boolean(req.body?.replaceUsers);
-  const hasExplicitProducts = Boolean(req.body?.replaceProducts);
 
-  if (!hasExplicitUsers && existingUsers.length > 0 && incomingUsers.length === 0) {
+  const replaceUsers = Boolean(req.body?.replaceUsers);
+  const replaceProducts = Boolean(req.body?.replaceProducts);
+  const replaceDeposits = Boolean(req.body?.replaceDeposits);
+  const replaceWithdrawals = Boolean(req.body?.replaceWithdrawals);
+  const replaceOrders = Boolean(req.body?.replaceOrders);
+
+  if (!replaceUsers && existingUsers.length > 0 && incomingUsers.length === 0) {
     return res.status(409).json({ ok: false, error: "Refused empty users overwrite" });
   }
 
@@ -111,19 +115,19 @@ app.post("/api/state", (req, res) => {
     ...incoming,
     settings: mergedSettings,
     sessionUserId: null,
-    users: hasExplicitUsers
+    users: replaceUsers
       ? incomingUsers
       : (incomingUsers.length ? mergeById(existingUsers, incomingUsers) : existingUsers),
-    deposits: req.body?.replaceDeposits
+    deposits: replaceDeposits
       ? (Array.isArray(incoming.deposits) ? incoming.deposits : [])
       : (Array.isArray(incoming.deposits) ? mergeById(existing.deposits || [], incoming.deposits) : (existing.deposits || [])),
-    withdrawals: req.body?.replaceWithdrawals
+    withdrawals: replaceWithdrawals
       ? (Array.isArray(incoming.withdrawals) ? incoming.withdrawals : [])
       : (Array.isArray(incoming.withdrawals) ? mergeById(existing.withdrawals || [], incoming.withdrawals) : (existing.withdrawals || [])),
-    orders: req.body?.replaceOrders
+    orders: replaceOrders
       ? (Array.isArray(incoming.orders) ? incoming.orders : [])
       : (Array.isArray(incoming.orders) ? mergeById(existing.orders || [], incoming.orders) : (existing.orders || [])),
-    products: hasExplicitProducts
+    products: replaceProducts
       ? (Array.isArray(incoming.products) ? incoming.products : [])
       : (Array.isArray(incoming.products) && incoming.products.length ? incoming.products : (existing.products || [])),
     qrGateways: Array.isArray(incoming.qrGateways) && incoming.qrGateways.length ? incoming.qrGateways : (existing.qrGateways || [])
@@ -134,11 +138,10 @@ app.post("/api/state", (req, res) => {
     termsConsents: req.body?.termsConsents ?? disk.termsConsents ?? null
   };
 
-  const saved = writeDiskState(nextPayload);
-  if (!saved) {
+  if (!writeDiskState(nextPayload)) {
     return res.status(500).json({ ok: false, error: "Disk write failed" });
   }
-  res.json({ ok: true });
+  res.json({ ok: true, appState: mergedAppState });
 });
 
 app.listen(PORT, () => {
