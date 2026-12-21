@@ -94,8 +94,10 @@ app.post("/api/state", (req, res) => {
   const existing = disk.appState || {};
   const existingUsers = Array.isArray(existing.users) ? existing.users : [];
   const incomingUsers = Array.isArray(incoming.users) ? incoming.users : [];
+  const hasExplicitUsers = Boolean(req.body?.replaceUsers);
+  const hasExplicitProducts = Boolean(req.body?.replaceProducts);
 
-  if (existingUsers.length > 0 && incomingUsers.length === 0) {
+  if (!hasExplicitUsers && existingUsers.length > 0 && incomingUsers.length === 0) {
     return res.status(409).json({ ok: false, error: "Refused empty users overwrite" });
   }
 
@@ -109,11 +111,21 @@ app.post("/api/state", (req, res) => {
     ...incoming,
     settings: mergedSettings,
     sessionUserId: null,
-    users: incomingUsers.length ? mergeById(existingUsers, incomingUsers) : existingUsers,
-    deposits: Array.isArray(incoming.deposits) ? mergeById(existing.deposits || [], incoming.deposits) : (existing.deposits || []),
-    withdrawals: Array.isArray(incoming.withdrawals) ? mergeById(existing.withdrawals || [], incoming.withdrawals) : (existing.withdrawals || []),
-    orders: Array.isArray(incoming.orders) ? mergeById(existing.orders || [], incoming.orders) : (existing.orders || []),
-    products: Array.isArray(incoming.products) && incoming.products.length ? incoming.products : (existing.products || []),
+    users: hasExplicitUsers
+      ? incomingUsers
+      : (incomingUsers.length ? mergeById(existingUsers, incomingUsers) : existingUsers),
+    deposits: req.body?.replaceDeposits
+      ? (Array.isArray(incoming.deposits) ? incoming.deposits : [])
+      : (Array.isArray(incoming.deposits) ? mergeById(existing.deposits || [], incoming.deposits) : (existing.deposits || [])),
+    withdrawals: req.body?.replaceWithdrawals
+      ? (Array.isArray(incoming.withdrawals) ? incoming.withdrawals : [])
+      : (Array.isArray(incoming.withdrawals) ? mergeById(existing.withdrawals || [], incoming.withdrawals) : (existing.withdrawals || [])),
+    orders: req.body?.replaceOrders
+      ? (Array.isArray(incoming.orders) ? incoming.orders : [])
+      : (Array.isArray(incoming.orders) ? mergeById(existing.orders || [], incoming.orders) : (existing.orders || [])),
+    products: hasExplicitProducts
+      ? (Array.isArray(incoming.products) ? incoming.products : [])
+      : (Array.isArray(incoming.products) && incoming.products.length ? incoming.products : (existing.products || [])),
     qrGateways: Array.isArray(incoming.qrGateways) && incoming.qrGateways.length ? incoming.qrGateways : (existing.qrGateways || [])
   };
 
