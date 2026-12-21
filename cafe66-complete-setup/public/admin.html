@@ -58,7 +58,7 @@
   <div class="wrap" id="panelRoot" style="display:none;">
     <div class="hero">
       <h1>CAFE66 Admin Control Center</h1>
-      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • Delete Actions • Safe Sync</div>
+      <div class="hero-sub">Banner Upload • 1-Click Shared Product Photo • QR Image Upload • Payment Screenshots • History Delete • Safe Sync</div>
       <div class="hero-bar" id="heroBar"></div>
     </div>
     <div class="tabs" id="tabsBar"></div>
@@ -171,7 +171,7 @@
     function handleSharedProductFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true); toast("Photo applied to all products!"); };
+      r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true, { replaceProducts: true }); toast("Photo applied to all products!"); };
       r.readAsDataURL(f);
     }
     async function saveMediaUrls() {
