@@ -157,24 +157,14 @@
     function handleHeroFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => {
-        adminState.settings.heroPhotoUrl = String(r.result || "");
-        renderAdmin();
-        await pushAdminState(true);
-        toast("Banner updated on all screens!");
-      };
+      r.onload = async () => { adminState.settings.heroPhotoUrl = String(r.result || ""); renderAdmin(); await pushAdminState(true); };
       r.readAsDataURL(f);
     }
 
     function handleSharedProductFile(input) {
       const f = input.files && input.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = async () => {
-        applyPhotoToAllProducts(String(r.result || ""));
-        renderAdmin();
-        await pushAdminState(true);
-        toast("Ek hi photo saare products par lag gayi!");
-      };
+      r.onload = async () => { applyPhotoToAllProducts(String(r.result || "")); renderAdmin(); await pushAdminState(true); };
       r.readAsDataURL(f);
     }
 
@@ -193,8 +183,30 @@
     function giveBonus(id) { const amt = Number(document.getElementById("bn-" + id).value || 0); if (!(amt > 0)) return toast("Enter valid amount."); const u = adminState.users.find(x => x.id === id); if (!u) return; u.walletBalance = +(Number(u.walletBalance || 0) + amt).toFixed(2); document.getElementById("bn-" + id).value = ""; renderAdmin(); pushAdminState(true); }
     function toggleBan(id) { const u = adminState.users.find(x => x.id === id); if (!u) return; u.frozen = !u.frozen; renderAdmin(); pushAdminState(true); }
     function deleteUser(id) { if (!confirm("Delete this user?")) return; adminState.users = adminState.users.filter(x => x.id !== id); renderAdmin(); pushAdminState(true); }
-    function setDepositStatus(id, st) { const d = adminState.deposits.find(x => x.id === id); if (!d || d.status === st) return; if (st === "APPROVED" && d.status !== "APPROVED") { const u = adminState.users.find(x => x.id === d.userId); if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2); } d.status = st; renderAdmin(); pushAdminState(true); }
-    function setWithdrawalStatus(id, st) { const w = adminState.withdrawals.find(x => x.id === id); if (!w || w.status === st) return; if (st === "REJECTED" && w.status === "PENDING") { const u = adminState.users.find(x => x.id === w.userId); if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2); } w.status = st; renderAdmin(); pushAdminState(true); }
+    function setDepositStatus(id, st) {
+      const d = adminState.deposits.find(x => x.id === id);
+      if (!d || d.status === st) return;
+      if (st === "APPROVED" && d.status !== "APPROVED") {
+        const u = adminState.users.find(x => x.id === d.userId);
+        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(d.amount || 0)).toFixed(2);
+      }
+      d.status = st;
+      d.updatedAt = new Date().toISOString();
+      renderAdmin();
+      pushAdminState(true);
+    }
+    function setWithdrawalStatus(id, st) {
+      const w = adminState.withdrawals.find(x => x.id === id);
+      if (!w || w.status === st) return;
+      if (st === "REJECTED" && w.status === "PENDING") {
+        const u = adminState.users.find(x => x.id === w.userId);
+        if (u) u.walletBalance = +(Number(u.walletBalance || 0) + Number(w.amount || 0)).toFixed(2);
+      }
+      w.status = st;
+      w.updatedAt = new Date().toISOString();
+      renderAdmin();
+      pushAdminState(true);
+    }
     function addProduct() {
       const name = (document.getElementById("pName").value || "").trim();
       const category = document.getElementById("pCat").value;
@@ -209,7 +221,7 @@
     function saveQr(i) { const q = adminState.qrGateways[i]; q.upiId = (document.getElementById("qr-upi-" + i).value || "").trim(); q.holder = (document.getElementById("qr-holder-" + i).value || "").trim(); q.active = document.getElementById("qr-active-" + i).value === "true"; pushAdminState(true); }
     function saveSettings() { adminState.settings.inviteBonusPercent = Number(document.getElementById("setBonus").value || 12); adminState.settings.maintenanceMessage = (document.getElementById("setMaint").value || "").trim(); pushAdminState(true); }
     function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
-    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const next = normalizeAdminState((JSON.parse(String(r.result || "{}"))).appState || JSON.parse(String(r.result || "{}"))); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
+    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
     function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
     function submitPasscode() { if ((document.getElementById("adminPassInput").value || "").trim() !== ADMIN_PASSCODE) return toast("Wrong passcode."); try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {} bootPanel(); }
 
@@ -244,28 +256,7 @@
       const root = document.getElementById("viewRoot");
 
       if (activeTab === "media") {
-        root.innerHTML = `<div class="card">
-          <h2>Banner &amp; Ek Photo Se Saare Products</h2>
-          <div class="grid2">
-            <div class="item">
-              <strong>1. Hero / Login Banner</strong>
-              <label>Upload Banner Image</label>
-              <input type="file" accept="image/*" onchange="handleHeroFile(this)" />
-              <label>Ya Banner Image URL</label>
-              <input id="heroUrlInp" value="${esc(s.heroPhotoUrl)}" placeholder="https://..." />
-              ${s.heroPhotoUrl ? `<div class="preview-box"><img src="${esc(s.heroPhotoUrl)}" alt="Hero Preview" /></div>` : ""}
-            </div>
-            <div class="item">
-              <strong>2. Shared Product Photo (All Products)</strong>
-              <label>Upload 1 Photo (Sab Products Par Lagegi)</label>
-              <input type="file" accept="image/*" onchange="handleSharedProductFile(this)" />
-              <label>Ya Shared Product Photo URL</label>
-              <input id="sharedUrlInp" value="${esc(s.sharedProductPhotoUrl)}" placeholder="https://..." />
-              ${s.sharedProductPhotoUrl ? `<div class="preview-box"><img src="${esc(s.sharedProductPhotoUrl)}" alt="Shared Product Preview" /></div>` : ""}
-            </div>
-          </div>
-          <div style="margin-top:12px;"><button class="btn" onclick="saveMediaUrls()">Save &amp; Apply to All Products</button></div>
-        </div>`;
+        root.innerHTML = `<div class="card"><h2>Banner &amp; Ek Photo Se Saare Products</h2><div class="grid2"><div class="item"><strong>1. Hero / Login Banner</strong><label>Upload Banner Image</label><input type="file" accept="image/*" onchange="handleHeroFile(this)" /><label>Ya Banner Image URL</label><input id="heroUrlInp" value="${esc(s.heroPhotoUrl)}" placeholder="https://..." />${s.heroPhotoUrl ? `<div class="preview-box"><img src="${esc(s.heroPhotoUrl)}" alt="Hero Preview" /></div>` : ""}</div><div class="item"><strong>2. Shared Product Photo (All Products)</strong><label>Upload 1 Photo (Sab Products Par Lagegi)</label><input type="file" accept="image/*" onchange="handleSharedProductFile(this)" /><label>Ya Shared Product Photo URL</label><input id="sharedUrlInp" value="${esc(s.sharedProductPhotoUrl)}" placeholder="https://..." />${s.sharedProductPhotoUrl ? `<div class="preview-box"><img src="${esc(s.sharedProductPhotoUrl)}" alt="Shared Product Preview" /></div>` : ""}</div></div><div style="margin-top:12px;"><button class="btn" onclick="saveMediaUrls()">Save &amp; Apply to All Products</button></div></div>`;
       } else if (activeTab === "users") {
         root.innerHTML = `<div class="card"><h2>Users (${adminState.users.length})</h2>` + (adminState.users.map(u => `<div class="item"><div class="row"><div><strong>${esc(u.publicId || u.id)} • +91 ${esc(u.phone)}</strong> <span class="badge ${u.frozen ? "b-bad" : "b-ok"}">${u.frozen ? "BANNED" : "ACTIVE"}</span></div><strong>₹${fmt(u.walletBalance)}</strong></div><div class="grid2"><div><label>Change Password</label><div class="row"><input id="pw-${esc(u.id)}" placeholder="New password" style="flex:1;" /><button class="btn soft" onclick="changeUserPassword('${esc(u.id)}')">Change</button></div></div><div><label>Give Bonus (₹)</label><div class="row"><input id="bn-${esc(u.id)}" type="number" placeholder="50" style="flex:1;" /><button class="btn" onclick="giveBonus('${esc(u.id)}')">Add</button></div></div></div><div style="margin-top:10px;display:flex;gap:8px;"><button class="btn soft" onclick="toggleBan('${esc(u.id)}')">${u.frozen ? "Unban" : "Ban"}</button><button class="btn bad" onclick="deleteUser('${esc(u.id)}')">Delete</button></div></div>`).join("") || `<div class="muted">No users.</div>`) + `</div>`;
       } else if (activeTab === "orders") {
