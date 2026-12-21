@@ -134,6 +134,10 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { toast(data.error || ("Sync failed (" + res.status + ")")); await pullAdminState(true); return; }
+        if (data.appState) {
+          adminState = normalizeAdminState(data.appState);
+          renderAdmin();
+        }
         if (showOk) toast("Saved & synced to server!");
       } catch (_) { toast("Network error while syncing."); }
       finally { isSaving = false; }
@@ -147,8 +151,6 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.appState) {
-          const incomingUsers = Array.isArray(data.appState.users) ? data.appState.users : [];
-          if (adminState && adminState.users.length > 0 && incomingUsers.length === 0) return;
           adminState = normalizeAdminState(data.appState);
           if (!isTypingInAdmin()) renderAdmin();
         }
@@ -211,10 +213,9 @@
     function toggleBan(id) { const u = adminState.users.find(x => x.id === id); if (!u) return; u.frozen = !u.frozen; renderAdmin(); pushAdminState(true); }
     function deleteUser(id) {
       if (!confirm("Delete this user?")) return;
-      const nextUsers = adminState.users.filter(x => x.id !== id);
-      adminState.users = nextUsers;
+      adminState.users = adminState.users.filter(x => x.id !== id);
       renderAdmin();
-      pushAdminState(true, { replaceUsers: nextUsers.length > 0 });
+      pushAdminState(true, { replaceUsers: true });
     }
     function setDepositStatus(id, st) {
       const d = adminState.deposits.find(x => x.id === id);
@@ -292,7 +293,7 @@
       pushAdminState(true);
     }
     function exportBackup() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(adminState, null, 2)], { type: "application/json" })); a.download = "cafe66-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); toast("Backup downloaded!"); }
-    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); if (!next.users.length) return toast("No users in backup."); adminState = next; renderAdmin(); await pushAdminState(true, { replaceUsers: true, replaceDeposits: true, replaceWithdrawals: true, replaceProducts: true }); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
+    function importBackup(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { try { const parsed = JSON.parse(String(r.result || "{}")); const next = normalizeAdminState(parsed.appState || parsed); adminState = next; renderAdmin(); await pushAdminState(true, { replaceUsers: true, replaceDeposits: true, replaceWithdrawals: true, replaceOrders: true, replaceProducts: true }); } catch (_) { toast("Invalid JSON."); } }; r.readAsText(f); }
     function logoutAdmin() { try { sessionStorage.removeItem(ADMIN_AUTH_KEY); } catch (_) {} clearInterval(pollTimer); document.getElementById("panelRoot").style.display = "none"; renderGate(); }
     function submitPasscode() { if ((document.getElementById("adminPassInput").value || "").trim() !== ADMIN_PASSCODE) return toast("Wrong passcode."); try { sessionStorage.setItem(ADMIN_AUTH_KEY, "1"); } catch (_) {} bootPanel(); }
 
