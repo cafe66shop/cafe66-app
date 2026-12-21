@@ -11,9 +11,20 @@ const rootPublic = path.join(process.cwd(), "public");
 const nestedPublic = path.join(process.cwd(), "cafe66-complete-setup", "public");
 const STATIC_DIR = fs.existsSync(path.join(rootPublic, "index.html")) ? rootPublic : nestedPublic;
 
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+const PREFERRED_DATA_DIR = process.env.DATA_DIR || "/var/data";
+const FALLBACK_DATA_DIR = path.join(process.cwd(), "data");
+
+let DATA_DIR = FALLBACK_DATA_DIR;
+try {
+  fs.mkdirSync(PREFERRED_DATA_DIR, { recursive: true });
+  fs.accessSync(PREFERRED_DATA_DIR, fs.constants.W_OK);
+  DATA_DIR = PREFERRED_DATA_DIR;
+} catch (err) {
+  console.warn("DATA_DIR fallback to local data/:", err.message);
+  try { fs.mkdirSync(FALLBACK_DATA_DIR, { recursive: true }); } catch (_) {}
+}
+
 const STATE_FILE = path.join(DATA_DIR, "cafe66-state.json");
-fs.mkdirSync(DATA_DIR, { recursive: true });
 
 app.use(express.static(STATIC_DIR));
 
@@ -40,13 +51,32 @@ function readDiskState() {
 }
 
 function writeDiskState(payload) {
-  const tmpFile = STATE_FILE + ".tmp";
-  fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2));
-  fs.renameSync(tmpFile, STATE_FILE);
+  try {
+    const tmpFile = STATE_FILE + ".tmp";
+    fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2));
+    fs.renameSync(tmpFile, STATE_FILE);
+    return true;
+  } catch (err) {
+    console.error("Write state error:", err.message);
+    return false;
+  }
+}
+
+function mergeById(existingArr = [], incomingArr = []) {
+  const map = new Map();
+  for (const item of existingArr) {
+    if (item && item.id) map.set(item.id, item);
+  }
+  for (const item of incomingArr) {
+    if (!item || !item.id) continue;
+    const prev = map.get(item.id);
+    map.set(item.id, prev ? { ...prev, ...item } : item);
+  }
+  return Array.from(map.values());
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, staticDir: STATIC_DIR, stateFile: STATE_FILE });
+  res.json({ ok: true, staticDir: STATIC_DIR, dataDir: DATA_DIR, stateFile: STATE_FILE });
 });
 
 app.get("/api/state", (_req, res) => {
@@ -79,10 +109,10 @@ app.post("/api/state", (req, res) => {
     ...incoming,
     settings: mergedSettings,
     sessionUserId: null,
-    users: incomingUsers.length ? incomingUsers : existingUsers,
-    deposits: Array.isArray(incoming.deposits) ? incoming.deposits : (existing.deposits || []),
-    withdrawals: Array.isArray(incoming.withdrawals) ? incoming.withdrawals : (existing.withdrawals || []),
-    orders: Array.isArray(incoming.orders) ? incoming.orders : (existing.orders || []),
+    users: incomingUsers.length ? mergeById(existingUsers, incomingUsers) : existingUsers,
+    deposits: Array.isArray(incoming.deposits) ? mergeById(existing.deposits || [], incoming.deposits) : (existing.deposits || []),
+    withdrawals: Array.isArray(incoming.withdrawals) ? mergeById(existing.withdrawals || [], incoming.withdrawals) : (existing.withdrawals || []),
+    orders: Array.isArray(incoming.orders) ? mergeById(existing.orders || [], incoming.orders) : (existing.orders || []),
     products: Array.isArray(incoming.products) && incoming.products.length ? incoming.products : (existing.products || []),
     qrGateways: Array.isArray(incoming.qrGateways) && incoming.qrGateways.length ? incoming.qrGateways : (existing.qrGateways || [])
   };
@@ -92,7 +122,10 @@ app.post("/api/state", (req, res) => {
     termsConsents: req.body?.termsConsents ?? disk.termsConsents ?? null
   };
 
-  writeDiskState(nextPayload);
+  const saved = writeDiskState(nextPayload);
+  if (!saved) {
+    return res.status(500).json({ ok: false, error: "Disk write failed" });
+  }
   res.json({ ok: true });
 });
 
