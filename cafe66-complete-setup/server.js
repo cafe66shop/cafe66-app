@@ -1,205 +1,91 @@
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
+import fs from "fs";
+import path from "path";
+import express from "express";
 
-const PORT = Number(process.env.PORT || 3000);
-const ROOT_DIR = __dirname;
-const PUBLIC_DIR = path.join(ROOT_DIR, "public");
-const NETLIFY_SINGLE_DIR = path.join(ROOT_DIR, "netlify-single");
-const DATA_DIR = path.join(ROOT_DIR, "data");
-const DB_FILE = path.join(DATA_DIR, "cafe66-db.json");
+const app = express();
+const PORT = process.env.PORT || 3000;
 
-[PUBLIC_DIR, NETLIFY_SINGLE_DIR, DATA_DIR].forEach(dir => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-});
+app.use(express.json({ limit: "25mb" }));
 
-const DEFAULT_DB = {
-  appState: {
-    settings: {
-      siteActive: true,
-      securityLocked: false,
-      lockReason: "",
-      maintenanceMessage: "CAFE66 is currently under scheduled maintenance. Please check back shortly.",
-      heroPhotoUrl: "",
-      telegramUrl: "https://t.me/cafe66_official",
-      telegramEnabled: true,
-      whatsappUrl: "https://chat.whatsapp.com/cafe66_community",
-      whatsappEnabled: true,
-      supportTelegramUrl: "https://t.me/cafe66_support",
-      supportTelegramEnabled: true,
-      supportWhatsappUrl: "https://wa.me/919999999999",
-      supportWhatsappEnabled: true,
-      inviteBonusPercent: 12,
-      categoryProductLimits: {
-        "Daily-Product": 0,
-        "VIP-Product": 0,
-        "Daily Specials": 0
-      }
-    },
-    users: [],
-    sessionUserId: null,
-    products: [
-      { id: "p-d1", category: "Daily-Product", name: "Special Offer Plan", price: 800, dailyProfit: 3648, days: 3, badge: "Starter Roast", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-d2", category: "Daily-Product", name: "Cold Brew Reserve Lot B", price: 1200, dailyProfit: 92, days: 20, badge: "Popular", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-v1", category: "VIP-Product", name: "Single Origin Estate VIP", price: 3000, dailyProfit: 260, days: 25, badge: "VIP Reserve", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-v2", category: "VIP-Product", name: "Grand Roastery Vault VIP", price: 7500, dailyProfit: 710, days: 30, badge: "High Yield", photoUrl: "", createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "p-s1", category: "Daily Specials", name: "Flash Roastery Drop (2 Hours)", price: 600, dailyProfit: 140, hoursTotal: 12, badge: "Flash Special", photoUrl: "", allowedPhones: [], durationValue: 2, durationUnit: "hours", activeUntilMs: Date.now() + 2 * 3600 * 1000, createdAt: "2026-01-01T00:00:00.000Z" }
-    ],
-    qrGateways: [
-      { id: "qr1", label: "QR 1 — Primary UPI", upiId: "cafe66.qr1@okaxis", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 1 • Scan & submit 12-digit UTR." },
-      { id: "qr2", label: "QR 2 — Secondary UPI", upiId: "cafe66.qr2@ybl", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 2 • Backup payment QR." },
-      { id: "qr3", label: "QR 3 — Merchant UPI", upiId: "cafe66.qr3@icici", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 3 • Upload clear receipt screenshot." },
-      { id: "qr4", label: "QR 4 — Reserve UPI", upiId: "cafe66.qr4@paytm", holder: "CAFE66 ROASTERY", active: true, qrPhotoUrl: "", note: "QR Slot 4 • Manual verification required." }
-    ],
-    deposits: [],
-    withdrawals: [],
-    orders: [],
-    auditLogs: [],
-    stateSig: ""
-  },
-  termsConsents: {
-    version: "v1.0-2026-12",
-    byPhone: {},
-    history: []
-  },
-  updatedAt: new Date().toISOString()
-};
+const rootPublic = path.join(process.cwd(), "public");
+const nestedPublic = path.join(process.cwd(), "cafe66-complete-setup", "public");
+const STATIC_DIR = fs.existsSync(path.join(rootPublic, "index.html")) ? rootPublic : nestedPublic;
 
-function readDb() {
-  if (!fs.existsSync(DB_FILE)) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), "utf8");
-    return JSON.parse(JSON.stringify(DEFAULT_DB));
-  }
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
+const STATE_FILE = path.join(DATA_DIR, "cafe66-state.json");
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function readDiskState() {
   try {
-    const raw = fs.readFileSync(DB_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    if (!fs.existsSync(STATE_FILE)) return { appState: null, termsConsents: null };
+    const parsed = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
     return {
-      appState: parsed.appState || DEFAULT_DB.appState,
-      termsConsents: parsed.termsConsents || DEFAULT_DB.termsConsents,
-      updatedAt: parsed.updatedAt || new Date().toISOString()
+      appState: parsed && parsed.appState ? parsed.appState : null,
+      termsConsents: parsed && parsed.termsConsents ? parsed.termsConsents : null
     };
-  } catch (_) {
-    return JSON.parse(JSON.stringify(DEFAULT_DB));
+  } catch (err) {
+    console.error("Read state error:", err.message);
+    return { appState: null, termsConsents: null };
   }
 }
 
-function writeDb(nextDb) {
-  nextDb.updatedAt = new Date().toISOString();
-  fs.writeFileSync(DB_FILE, JSON.stringify(nextDb, null, 2), "utf8");
+function writeDiskState(payload) {
+  const tmpFile = STATE_FILE + ".tmp";
+  fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2));
+  fs.renameSync(tmpFile, STATE_FILE);
 }
 
-function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
-  });
-  res.end(JSON.stringify(payload));
-}
-
-function parseBody(req) {
-  return new Promise((resolve, reject) => {
-    let body = "";
-    req.on("data", chunk => {
-      body += chunk.toString("utf8");
-      if (body.length > 25 * 1024 * 1024) reject(new Error("Payload too large"));
-    });
-    req.on("end", () => {
-      try { resolve(body ? JSON.parse(body) : {}); }
-      catch (err) { reject(err); }
-    });
-    req.on("error", reject);
-  });
-}
-
-function serveStaticFile(res, filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  const mimeMap = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "application/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".json": "application/json; charset=utf-8",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".svg": "image/svg+xml"
-  };
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Not Found");
-      return;
-    }
-    res.writeHead(200, { "Content-Type": mimeMap[ext] || "application/octet-stream" });
-    res.end(content);
-  });
-}
-
-const server = http.createServer(async (req, res) => {
-  const urlPath = (req.url || "/").split("?")[0];
-
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    });
-    res.end();
-    return;
-  }
-
-  if (urlPath === "/api/health" && req.method === "GET") {
-    return sendJson(res, 200, { ok: true, time: new Date().toISOString() });
-  }
-
-  if (urlPath === "/api/state" && req.method === "GET") {
-    const db = readDb();
-    return sendJson(res, 200, {
-      ok: true,
-      appState: db.appState,
-      termsConsents: db.termsConsents,
-      updatedAt: db.updatedAt
-    });
-  }
-
-  if (urlPath === "/api/state" && req.method === "POST") {
-    try {
-      const payload = await parseBody(req);
-      const db = readDb();
-      if (payload.appState && typeof payload.appState === "object") db.appState = payload.appState;
-      if (payload.termsConsents && typeof payload.termsConsents === "object") db.termsConsents = payload.termsConsents;
-      writeDb(db);
-      return sendJson(res, 200, { ok: true, updatedAt: db.updatedAt });
-    } catch (err) {
-      return sendJson(res, 400, { ok: false, error: err.message || "Invalid JSON" });
-    }
-  }
-
-  if (urlPath === "/" || urlPath === "/index.html") {
-    return serveStaticFile(res, path.join(PUBLIC_DIR, "index.html"));
-  }
-  if (urlPath === "/admin" || urlPath === "/admin.html") {
-    return serveStaticFile(res, path.join(PUBLIC_DIR, "admin.html"));
-  }
-  if (urlPath === "/netlify-single" || urlPath === "/netlify-single/index.html") {
-    return serveStaticFile(res, path.join(NETLIFY_SINGLE_DIR, "index.html"));
-  }
-
-  const safeRel = urlPath.replace(/^\/+/, "");
-  const candidate = path.join(PUBLIC_DIR, safeRel);
-  if (candidate.startsWith(PUBLIC_DIR) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-    return serveStaticFile(res, candidate);
-  }
-
-  res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-  res.end("Not Found");
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, staticDir: STATIC_DIR, stateFile: STATE_FILE });
 });
 
-server.listen(PORT, () => {
-  console.log(`CAFE66 Full-Stack Server running at http://localhost:${PORT}`);
-  console.log(`User App     : http://localhost:${PORT}/`);
-  console.log(`Admin Panel  : http://localhost:${PORT}/admin.html`);
-  console.log(`Single-File  : http://localhost:${PORT}/netlify-single/index.html`);
-  console.log(`Database     : ${DB_FILE}`);
+app.get("/api/state", (_req, res) => {
+  const disk = readDiskState();
+  res.json({ ok: true, appState: disk.appState, termsConsents: disk.termsConsents });
+});
+
+app.post("/api/state", (req, res) => {
+  const disk = readDiskState();
+  const incoming = req.body && req.body.appState ? req.body.appState : null;
+  if (!incoming || typeof incoming !== "object") {
+    return res.status(400).json({ ok: false, error: "Invalid appState payload" });
+  }
+
+  const existing = disk.appState || {};
+  const existingUsers = Array.isArray(existing.users) ? existing.users : [];
+  const incomingUsers = Array.isArray(incoming.users) ? incoming.users : [];
+
+  if (existingUsers.length > 0 && incomingUsers.length === 0) {
+    return res.status(409).json({ ok: false, error: "Refused empty users overwrite" });
+  }
+
+  const mergedSettings = {
+    ...(existing.settings || {}),
+    ...(incoming.settings || {})
+  };
+
+  const mergedAppState = {
+    ...existing,
+    ...incoming,
+    settings: mergedSettings,
+    sessionUserId: null,
+    users: incomingUsers.length ? incomingUsers : existingUsers,
+    deposits: Array.isArray(incoming.deposits) ? incoming.deposits : (existing.deposits || []),
+    withdrawals: Array.isArray(incoming.withdrawals) ? incoming.withdrawals : (existing.withdrawals || []),
+    orders: Array.isArray(incoming.orders) ? incoming.orders : (existing.orders || []),
+    products: Array.isArray(incoming.products) && incoming.products.length ? incoming.products : (existing.products || []),
+    qrGateways: Array.isArray(incoming.qrGateways) && incoming.qrGateways.length ? incoming.qrGateways : (existing.qrGateways || [])
+  };
+
+  const nextPayload = {
+    appState: mergedAppState,
+    termsConsents: req.body?.termsConsents ?? disk.termsConsents ?? null
+  };
+
+  writeDiskState(nextPayload);
+  res.json({ ok: true });
+});
+
+app.listen(PORT, () => {
+  console.log(`CAFE66 running on :${PORT} | static=${STATIC_DIR} | state=${STATE_FILE}`);
 });
