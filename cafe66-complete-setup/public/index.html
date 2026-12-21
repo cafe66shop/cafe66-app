@@ -167,7 +167,7 @@
 
     let state = null, activeNav = "home", activeCategory = "Daily-Product", recordFilterTab = "all", recordStatusFilter = "ALL";
     let authTabMode = "login", selectedQrId = "qr1", receiptDataUrl = "", wdMethodState = "UPI";
-    let draftPhone = "", draftPass = "", draftRef = "", lastPushAtMs = 0;
+    let draftPhone = "", draftPass = "", draftRef = "", lastPushAtMs = 0, lastLocalSaveAtMs = 0;
     const planQuantities = {};
 
     function readBrowserSessionId() { try { return localStorage.getItem(BROWSER_SESSION_KEY) || null; } catch (_) { return null; } }
@@ -257,7 +257,7 @@
     function loadState() {
       const browserSid = readBrowserSessionId();
       let raw = null; try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
-      if (!raw) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(init)); } catch (_) {} return init; }
+      if (!raw) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); return init; }
       let parsed = null; try { parsed = JSON.parse(raw); } catch (_) { const init = defaultState(); init.sessionUserId = browserSid; init.stateSig = computeSig(init); return init; }
       parsed.settings = normalizeSettings(parsed.settings); parsed.qrGateways = normalizeFourQrs(parsed.qrGateways);
       if (!Array.isArray(parsed.products) || !parsed.products.length) parsed.products = DEFAULT_PRODUCTS;
@@ -270,7 +270,8 @@
       lastPushAtMs = Date.now();
       try {
         const sharedPayload = Object.assign({}, state, { sessionUserId: null });
-        await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appState: sharedPayload, termsConsents: getTermsStore() }) });
+        const res = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appState: sharedPayload, termsConsents: getTermsStore() }) });
+        if (!res.ok) showToast("Sync warning: server save failed (" + res.status + ")");
       } catch (_) {}
     }
     function isUserTypingAuth() { const el = document.activeElement; return Boolean(el && el.closest && el.closest("#authRoot")); }
@@ -285,11 +286,14 @@
       if (el.value !== cleaned) el.value = cleaned; draftPhone = cleaned;
     }
     async function syncBackendPull() {
-      if ((Date.now() - lastPushAtMs) < 4000) return;
+      if ((Date.now() - lastPushAtMs) < 5000 || (Date.now() - lastLocalSaveAtMs) < 5000) return;
       try {
         const res = await fetch("/api/state", { cache: "no-store" }); if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok && data.appState && Array.isArray(data.appState.users)) {
+          const localUsers = (state && Array.isArray(state.users)) ? state.users : [];
+          // Guard against accidental empty/reset backend snapshot wiping local users
+          if (localUsers.length > 0 && data.appState.users.length === 0) return;
           const browserSid = readBrowserSessionId();
           const merged = Object.assign(defaultState(), data.appState);
           merged.sessionUserId = (browserSid && (merged.users || []).some(u => u.id === browserSid && !u.frozen)) ? browserSid : null;
@@ -303,6 +307,7 @@
       } catch (_) {}
     }
     function saveState() {
+      lastLocalSaveAtMs = Date.now();
       ensureUserPublicIds(state.users || []); syncOrderCycles(state);
       const validSid = (state.sessionUserId && (state.users || []).some(u => u.id === state.sessionUserId && !u.frozen)) ? state.sessionUserId : null;
       state.sessionUserId = validSid; writeBrowserSessionId(validSid);
